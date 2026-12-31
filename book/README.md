@@ -1,12 +1,18 @@
 # How to Program in Humble
 
-A beginner-to-advanced tour of Humble, the programming language
+A beginner-to-advanced book about Humble, the programming language
 that reads like plain English, is secure by default, and compiles
-straight down to assembly.
+straight down to assembly. Fourteen chapters, about 35,000 words,
+written for a true beginner: why before how, common mistakes with
+the real error messages, and three exercises with answers in every
+chapter.
 
-Every program in this book is run by the test suite, with its exact
-output checked. If the book and the compiler ever disagree, the
-tests fail — the book cannot quietly go stale.
+Every program in this book — all 123 of them — is run by the test
+suite, with its exact output checked. If the book and the compiler
+ever disagree, the tests fail — the book cannot quietly go stale.
+
+Start with the [preface](00-preface.md): who this book is for and
+how to use it.
 
 ## Chapters
 
@@ -24,6 +30,8 @@ tests fail — the book cannot quietly go stale.
 12. [Records](12-records.md)
 13. [Files and arguments](13-files-and-arguments.md)
 14. [Bigger programs, and where next](14-bigger-programs-and-where-next.md)
+
+[Appendix: keywords, forms, error messages, where next](15-appendix.md)
 
 ## Before you start
 
