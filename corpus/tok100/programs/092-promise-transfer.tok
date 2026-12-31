@@ -1,0 +1,2 @@
+fn transfer_from(bal:i64,amt:i64)->i64 promise amt>=0 && amt<=bal && bal<=1000000000 ensures ret==bal-amt && ret>=0 { ret bal-amt }
+fn main() !io { print(transfer_from(100,30)); print("\n") }

@@ -1,0 +1,3 @@
+fn main() !io {
+print(sqrt(2.0)); print(" "); print(floor(0.0-1.5)); print(" "); print(ceil(1.1)); print("\n")
+}

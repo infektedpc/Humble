@@ -1,0 +1,4 @@
+fn main() !io {
+x:=0x81; r:=((x<<1)|(x>>7))&255
+print(r); print("\n")
+}

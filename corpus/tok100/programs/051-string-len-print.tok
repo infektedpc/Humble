@@ -1,0 +1,4 @@
+fn main() !io {
+s:="assembly"
+print(s); print(" "); print(len(s)); print("\n")
+}

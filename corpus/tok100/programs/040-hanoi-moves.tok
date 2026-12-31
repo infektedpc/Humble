@@ -1,0 +1,2 @@
+fn hanoi(n:i64)->i64{ if n==0 {ret 0} ret 2*hanoi(n-1)+1 }
+fn main() !io { print(hanoi(10)); print("\n") }

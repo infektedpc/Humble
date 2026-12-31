@@ -1,0 +1,3 @@
+fn main() !io {
+for r in 0..3 { for c in 0..4 { print(r*4+c); print(" ") } print("\n") }
+}

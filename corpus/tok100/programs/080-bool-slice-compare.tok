@@ -1,0 +1,3 @@
+fn main() !io {
+print([1,2]==[1,2]); print(" "); print("tok"=="tok"); print("\n")
+}

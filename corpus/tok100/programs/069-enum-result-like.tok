@@ -1,0 +1,3 @@
+enum Opt{Some(i64),None}
+fn get(o:Opt)->i64{ ret match o { Some(v)=>v, None=>0-1 } }
+fn main() !io { print(get(Opt.Some(7))); print(" "); print(get(Opt.None)); print("\n") }

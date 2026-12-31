@@ -1,0 +1,808 @@
+{
+  "corpus": "tok2humble",
+  "count": 100,
+  "language": "Tok",
+  "notes": "Deterministic stdout only; no file/env/argv/time/random. Expected computed independently in generate_corpus.py, then verified by compiling+running each program with tokc.py x86_64 (run_crosscheck.py). Humble translation must match expected byte-for-byte.",
+  "programs": [
+    {
+      "id": 1,
+      "name": "001-add-mul-precedence",
+      "category": "arithmetic",
+      "program": "programs/001-add-mul-precedence.tok",
+      "expected": "expected/001-add-mul-precedence.out",
+      "expected_stdout": "14 20\n"
+    },
+    {
+      "id": 2,
+      "name": "002-div-mod-signs",
+      "category": "arithmetic",
+      "program": "programs/002-div-mod-signs.tok",
+      "expected": "expected/002-div-mod-signs.out",
+      "expected_stdout": "-3 -1 1\n"
+    },
+    {
+      "id": 3,
+      "name": "003-wrap-overflow",
+      "category": "arithmetic",
+      "program": "programs/003-wrap-overflow.tok",
+      "expected": "expected/003-wrap-overflow.out",
+      "expected_stdout": "-9223372036854775808\n"
+    },
+    {
+      "id": 4,
+      "name": "004-compound-assign",
+      "category": "arithmetic",
+      "program": "programs/004-compound-assign.tok",
+      "expected": "expected/004-compound-assign.out",
+      "expected_stdout": "1\n"
+    },
+    {
+      "id": 5,
+      "name": "005-negation-abs",
+      "category": "arithmetic",
+      "program": "programs/005-negation-abs.tok",
+      "expected": "expected/005-negation-abs.out",
+      "expected_stdout": "42\n"
+    },
+    {
+      "id": 6,
+      "name": "006-min-max-clamp",
+      "category": "arithmetic",
+      "program": "programs/006-min-max-clamp.tok",
+      "expected": "expected/006-min-max-clamp.out",
+      "expected_stdout": "10\n"
+    },
+    {
+      "id": 7,
+      "name": "007-digit-sum",
+      "category": "arithmetic",
+      "program": "programs/007-digit-sum.tok",
+      "expected": "expected/007-digit-sum.out",
+      "expected_stdout": "29\n"
+    },
+    {
+      "id": 8,
+      "name": "008-gcd-euclid",
+      "category": "arithmetic",
+      "program": "programs/008-gcd-euclid.tok",
+      "expected": "expected/008-gcd-euclid.out",
+      "expected_stdout": "21\n"
+    },
+    {
+      "id": 9,
+      "name": "009-pow-loop",
+      "category": "arithmetic",
+      "program": "programs/009-pow-loop.tok",
+      "expected": "expected/009-pow-loop.out",
+      "expected_stdout": "59049\n"
+    },
+    {
+      "id": 10,
+      "name": "010-triangular",
+      "category": "arithmetic",
+      "program": "programs/010-triangular.tok",
+      "expected": "expected/010-triangular.out",
+      "expected_stdout": "5050\n"
+    },
+    {
+      "id": 11,
+      "name": "011-bit-and-or-xor",
+      "category": "bitwise",
+      "program": "programs/011-bit-and-or-xor.tok",
+      "expected": "expected/011-bit-and-or-xor.out",
+      "expected_stdout": "8 14 6\n"
+    },
+    {
+      "id": 12,
+      "name": "012-shifts",
+      "category": "bitwise",
+      "program": "programs/012-shifts.tok",
+      "expected": "expected/012-shifts.out",
+      "expected_stdout": "1024 128 -4\n"
+    },
+    {
+      "id": 13,
+      "name": "013-bit-not-mask",
+      "category": "bitwise",
+      "program": "programs/013-bit-not-mask.tok",
+      "expected": "expected/013-bit-not-mask.out",
+      "expected_stdout": "-1 15\n"
+    },
+    {
+      "id": 14,
+      "name": "014-popcount",
+      "category": "bitwise",
+      "program": "programs/014-popcount.tok",
+      "expected": "expected/014-popcount.out",
+      "expected_stdout": "7\n"
+    },
+    {
+      "id": 15,
+      "name": "015-bit-test-set-clear",
+      "category": "bitwise",
+      "program": "programs/015-bit-test-set-clear.tok",
+      "expected": "expected/015-bit-test-set-clear.out",
+      "expected_stdout": "32 true\n"
+    },
+    {
+      "id": 16,
+      "name": "016-xor-swap",
+      "category": "bitwise",
+      "program": "programs/016-xor-swap.tok",
+      "expected": "expected/016-xor-swap.out",
+      "expected_stdout": "99 17\n"
+    },
+    {
+      "id": 17,
+      "name": "017-hex-literals",
+      "category": "bitwise",
+      "program": "programs/017-hex-literals.tok",
+      "expected": "expected/017-hex-literals.out",
+      "expected_stdout": "255 48\n"
+    },
+    {
+      "id": 18,
+      "name": "018-rotate-ish",
+      "category": "bitwise",
+      "program": "programs/018-rotate-ish.tok",
+      "expected": "expected/018-rotate-ish.out",
+      "expected_stdout": "3\n"
+    },
+    {
+      "id": 19,
+      "name": "019-flag-combine",
+      "category": "bitwise",
+      "program": "programs/019-flag-combine.tok",
+      "expected": "expected/019-flag-combine.out",
+      "expected_stdout": "21 true false\n"
+    },
+    {
+      "id": 20,
+      "name": "020-shift-mask63",
+      "category": "bitwise",
+      "program": "programs/020-shift-mask63.tok",
+      "expected": "expected/020-shift-mask63.out",
+      "expected_stdout": "2\n"
+    },
+    {
+      "id": 21,
+      "name": "021-fizzbuzz-small",
+      "category": "control",
+      "program": "programs/021-fizzbuzz-small.tok",
+      "expected": "expected/021-fizzbuzz-small.out",
+      "expected_stdout": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n"
+    },
+    {
+      "id": 22,
+      "name": "022-break-continue",
+      "category": "control",
+      "program": "programs/022-break-continue.tok",
+      "expected": "expected/022-break-continue.out",
+      "expected_stdout": "49\n"
+    },
+    {
+      "id": 23,
+      "name": "023-nested-loops-grid",
+      "category": "control",
+      "program": "programs/023-nested-loops-grid.tok",
+      "expected": "expected/023-nested-loops-grid.out",
+      "expected_stdout": "0 1 2 3 \n4 5 6 7 \n8 9 10 11 \n"
+    },
+    {
+      "id": 24,
+      "name": "024-while-countdown",
+      "category": "control",
+      "program": "programs/024-while-countdown.tok",
+      "expected": "expected/024-while-countdown.out",
+      "expected_stdout": "5 4 3 2 1 go\n"
+    },
+    {
+      "id": 25,
+      "name": "025-collatz-steps",
+      "category": "control",
+      "program": "programs/025-collatz-steps.tok",
+      "expected": "expected/025-collatz-steps.out",
+      "expected_stdout": "111\n"
+    },
+    {
+      "id": 26,
+      "name": "026-prime-count",
+      "category": "control",
+      "program": "programs/026-prime-count.tok",
+      "expected": "expected/026-prime-count.out",
+      "expected_stdout": "15\n"
+    },
+    {
+      "id": 27,
+      "name": "027-bool-logic",
+      "category": "control",
+      "program": "programs/027-bool-logic.tok",
+      "expected": "expected/027-bool-logic.out",
+      "expected_stdout": "true true false\n"
+    },
+    {
+      "id": 28,
+      "name": "028-else-if-chain",
+      "category": "control",
+      "program": "programs/028-else-if-chain.tok",
+      "expected": "expected/028-else-if-chain.out",
+      "expected_stdout": "B\n"
+    },
+    {
+      "id": 29,
+      "name": "029-range-empty",
+      "category": "control",
+      "program": "programs/029-range-empty.tok",
+      "expected": "expected/029-range-empty.out",
+      "expected_stdout": "0\n"
+    },
+    {
+      "id": 30,
+      "name": "030-sieve-count",
+      "category": "control",
+      "program": "programs/030-sieve-count.tok",
+      "expected": "expected/030-sieve-count.out",
+      "expected_stdout": "10\n"
+    },
+    {
+      "id": 31,
+      "name": "031-fib-recursion",
+      "category": "functions",
+      "program": "programs/031-fib-recursion.tok",
+      "expected": "expected/031-fib-recursion.out",
+      "expected_stdout": "6765\n"
+    },
+    {
+      "id": 32,
+      "name": "032-factorial",
+      "category": "functions",
+      "program": "programs/032-factorial.tok",
+      "expected": "expected/032-factorial.out",
+      "expected_stdout": "479001600\n"
+    },
+    {
+      "id": 33,
+      "name": "033-mutual-even-odd",
+      "category": "functions",
+      "program": "programs/033-mutual-even-odd.tok",
+      "expected": "expected/033-mutual-even-odd.out",
+      "expected_stdout": "true false\n"
+    },
+    {
+      "id": 34,
+      "name": "034-ackermann-small",
+      "category": "functions",
+      "program": "programs/034-ackermann-small.tok",
+      "expected": "expected/034-ackermann-small.out",
+      "expected_stdout": "9\n"
+    },
+    {
+      "id": 35,
+      "name": "035-multi-return-early",
+      "category": "functions",
+      "program": "programs/035-multi-return-early.tok",
+      "expected": "expected/035-multi-return-early.out",
+      "expected_stdout": "-1 0 1\n"
+    },
+    {
+      "id": 36,
+      "name": "036-fn-calls-fn",
+      "category": "functions",
+      "program": "programs/036-fn-calls-fn.tok",
+      "expected": "expected/036-fn-calls-fn.out",
+      "expected_stdout": "25\n"
+    },
+    {
+      "id": 37,
+      "name": "037-global-counter",
+      "category": "functions",
+      "program": "programs/037-global-counter.tok",
+      "expected": "expected/037-global-counter.out",
+      "expected_stdout": "3\n"
+    },
+    {
+      "id": 38,
+      "name": "038-shadow-local",
+      "category": "functions",
+      "program": "programs/038-shadow-local.tok",
+      "expected": "expected/038-shadow-local.out",
+      "expected_stdout": "2\n"
+    },
+    {
+      "id": 39,
+      "name": "039-deep-recursion-sum",
+      "category": "functions",
+      "program": "programs/039-deep-recursion-sum.tok",
+      "expected": "expected/039-deep-recursion-sum.out",
+      "expected_stdout": "125250\n"
+    },
+    {
+      "id": 40,
+      "name": "040-hanoi-moves",
+      "category": "functions",
+      "program": "programs/040-hanoi-moves.tok",
+      "expected": "expected/040-hanoi-moves.out",
+      "expected_stdout": "1023\n"
+    },
+    {
+      "id": 41,
+      "name": "041-slice-sum-len",
+      "category": "slices",
+      "program": "programs/041-slice-sum-len.tok",
+      "expected": "expected/041-slice-sum-len.out",
+      "expected_stdout": "42 3\n"
+    },
+    {
+      "id": 42,
+      "name": "042-slice-max-min",
+      "category": "slices",
+      "program": "programs/042-slice-max-min.tok",
+      "expected": "expected/042-slice-max-min.out",
+      "expected_stdout": "19 1\n"
+    },
+    {
+      "id": 43,
+      "name": "043-slice-reverse-inplace",
+      "category": "slices",
+      "program": "programs/043-slice-reverse-inplace.tok",
+      "expected": "expected/043-slice-reverse-inplace.out",
+      "expected_stdout": "5 4 3 2 1 \n"
+    },
+    {
+      "id": 44,
+      "name": "044-bubble-sort",
+      "category": "slices",
+      "program": "programs/044-bubble-sort.tok",
+      "expected": "expected/044-bubble-sort.out",
+      "expected_stdout": "1 2 3 5 7 9 \n"
+    },
+    {
+      "id": 45,
+      "name": "045-binary-search",
+      "category": "slices",
+      "program": "programs/045-binary-search.tok",
+      "expected": "expected/045-binary-search.out",
+      "expected_stdout": "5\n"
+    },
+    {
+      "id": 46,
+      "name": "046-alloc-fill-squares",
+      "category": "slices",
+      "program": "programs/046-alloc-fill-squares.tok",
+      "expected": "expected/046-alloc-fill-squares.out",
+      "expected_stdout": "0 1 4 9 16 25 \n"
+    },
+    {
+      "id": 47,
+      "name": "047-slice-equality",
+      "category": "slices",
+      "program": "programs/047-slice-equality.tok",
+      "expected": "expected/047-slice-equality.out",
+      "expected_stdout": "true false\n"
+    },
+    {
+      "id": 48,
+      "name": "048-empty-slice",
+      "category": "slices",
+      "program": "programs/048-empty-slice.tok",
+      "expected": "expected/048-empty-slice.out",
+      "expected_stdout": "0 true\n"
+    },
+    {
+      "id": 49,
+      "name": "049-dot-product",
+      "category": "slices",
+      "program": "programs/049-dot-product.tok",
+      "expected": "expected/049-dot-product.out",
+      "expected_stdout": "70\n"
+    },
+    {
+      "id": 50,
+      "name": "050-histogram",
+      "category": "slices",
+      "program": "programs/050-histogram.tok",
+      "expected": "expected/050-histogram.out",
+      "expected_stdout": "2 2 3 \n"
+    },
+    {
+      "id": 51,
+      "name": "051-string-len-print",
+      "category": "strings",
+      "program": "programs/051-string-len-print.tok",
+      "expected": "expected/051-string-len-print.out",
+      "expected_stdout": "assembly 8\n"
+    },
+    {
+      "id": 52,
+      "name": "052-count-vowels",
+      "category": "strings",
+      "program": "programs/052-count-vowels.tok",
+      "expected": "expected/052-count-vowels.out",
+      "expected_stdout": "3\n"
+    },
+    {
+      "id": 53,
+      "name": "053-reverse-string",
+      "category": "strings",
+      "program": "programs/053-reverse-string.tok",
+      "expected": "expected/053-reverse-string.out",
+      "expected_stdout": "kot\n"
+    },
+    {
+      "id": 54,
+      "name": "054-substring",
+      "category": "strings",
+      "program": "programs/054-substring.tok",
+      "expected": "expected/054-substring.out",
+      "expected_stdout": "world\n"
+    },
+    {
+      "id": 55,
+      "name": "055-string-equality",
+      "category": "strings",
+      "program": "programs/055-string-equality.tok",
+      "expected": "expected/055-string-equality.out",
+      "expected_stdout": "true false\n"
+    },
+    {
+      "id": 56,
+      "name": "056-caesar-shift",
+      "category": "strings",
+      "program": "programs/056-caesar-shift.tok",
+      "expected": "expected/056-caesar-shift.out",
+      "expected_stdout": "defabc\n"
+    },
+    {
+      "id": 57,
+      "name": "057-nested-string-table",
+      "category": "strings",
+      "program": "programs/057-nested-string-table.tok",
+      "expected": "expected/057-nested-string-table.out",
+      "expected_stdout": "edsger 3\n"
+    },
+    {
+      "id": 58,
+      "name": "058-ragged-matrix",
+      "category": "strings",
+      "program": "programs/058-ragged-matrix.tok",
+      "expected": "expected/058-ragged-matrix.out",
+      "expected_stdout": "21\n"
+    },
+    {
+      "id": 59,
+      "name": "059-byte-values",
+      "category": "strings",
+      "program": "programs/059-byte-values.tok",
+      "expected": "expected/059-byte-values.out",
+      "expected_stdout": "65 122\n"
+    },
+    {
+      "id": 60,
+      "name": "060-count-char",
+      "category": "strings",
+      "program": "programs/060-count-char.tok",
+      "expected": "expected/060-count-char.out",
+      "expected_stdout": "4\n"
+    },
+    {
+      "id": 61,
+      "name": "061-struct-point",
+      "category": "structs",
+      "program": "programs/061-struct-point.tok",
+      "expected": "expected/061-struct-point.out",
+      "expected_stdout": "25\n"
+    },
+    {
+      "id": 62,
+      "name": "062-struct-nested",
+      "category": "structs",
+      "program": "programs/062-struct-nested.tok",
+      "expected": "expected/062-struct-nested.out",
+      "expected_stdout": "home 7\n"
+    },
+    {
+      "id": 63,
+      "name": "063-struct-mutate",
+      "category": "structs",
+      "program": "programs/063-struct-mutate.tok",
+      "expected": "expected/063-struct-mutate.out",
+      "expected_stdout": "15\n"
+    },
+    {
+      "id": 64,
+      "name": "064-struct-slice-field",
+      "category": "structs",
+      "program": "programs/064-struct-slice-field.tok",
+      "expected": "expected/064-struct-slice-field.out",
+      "expected_stdout": "3 bag\n"
+    },
+    {
+      "id": 65,
+      "name": "065-enum-match-area",
+      "category": "structs",
+      "program": "programs/065-enum-match-area.tok",
+      "expected": "expected/065-enum-match-area.out",
+      "expected_stdout": "9 12 0\n"
+    },
+    {
+      "id": 66,
+      "name": "066-enum-alloc-array",
+      "category": "structs",
+      "program": "programs/066-enum-alloc-array.tok",
+      "expected": "expected/066-enum-alloc-array.out",
+      "expected_stdout": "29\n"
+    },
+    {
+      "id": 67,
+      "name": "067-struct-invariant-promise",
+      "category": "structs",
+      "program": "programs/067-struct-invariant-promise.tok",
+      "expected": "expected/067-struct-invariant-promise.out",
+      "expected_stdout": "45 55 100\n"
+    },
+    {
+      "id": 68,
+      "name": "068-struct-value-copy",
+      "category": "structs",
+      "program": "programs/068-struct-value-copy.tok",
+      "expected": "expected/068-struct-value-copy.out",
+      "expected_stdout": "1 99\n"
+    },
+    {
+      "id": 69,
+      "name": "069-enum-result-like",
+      "category": "structs",
+      "program": "programs/069-enum-result-like.tok",
+      "expected": "expected/069-enum-result-like.out",
+      "expected_stdout": "7 -1\n"
+    },
+    {
+      "id": 70,
+      "name": "070-struct-list-sum",
+      "category": "structs",
+      "program": "programs/070-struct-list-sum.tok",
+      "expected": "expected/070-struct-list-sum.out",
+      "expected_stdout": "35\n"
+    },
+    {
+      "id": 71,
+      "name": "071-error-div-ok-err",
+      "category": "errors",
+      "program": "programs/071-error-div-ok-err.tok",
+      "expected": "expected/071-error-div-ok-err.out",
+      "expected_stdout": "5 1\n"
+    },
+    {
+      "id": 72,
+      "name": "072-error-propagate",
+      "category": "errors",
+      "program": "programs/072-error-propagate.tok",
+      "expected": "expected/072-error-propagate.out",
+      "expected_stdout": "102\n"
+    },
+    {
+      "id": 73,
+      "name": "073-error-propagate-fail",
+      "category": "errors",
+      "program": "programs/073-error-propagate-fail.tok",
+      "expected": "expected/073-error-propagate-fail.out",
+      "expected_stdout": "7\n"
+    },
+    {
+      "id": 74,
+      "name": "074-closure-map-square",
+      "category": "closures",
+      "program": "programs/074-closure-map-square.tok",
+      "expected": "expected/074-closure-map-square.out",
+      "expected_stdout": "16\n"
+    },
+    {
+      "id": 75,
+      "name": "075-closure-capture",
+      "category": "closures",
+      "program": "programs/075-closure-capture.tok",
+      "expected": "expected/075-closure-capture.out",
+      "expected_stdout": "13 110\n"
+    },
+    {
+      "id": 76,
+      "name": "076-closure-handler-array",
+      "category": "closures",
+      "program": "programs/076-closure-handler-array.tok",
+      "expected": "expected/076-closure-handler-array.out",
+      "expected_stdout": "115\n"
+    },
+    {
+      "id": 77,
+      "name": "077-fn-value-top-level",
+      "category": "closures",
+      "program": "programs/077-fn-value-top-level.tok",
+      "expected": "expected/077-fn-value-top-level.out",
+      "expected_stdout": "42\n"
+    },
+    {
+      "id": 78,
+      "name": "078-closure-shared-slice",
+      "category": "closures",
+      "program": "programs/078-closure-shared-slice.tok",
+      "expected": "expected/078-closure-shared-slice.out",
+      "expected_stdout": "3\n"
+    },
+    {
+      "id": 79,
+      "name": "079-error-parse-digit",
+      "category": "errors",
+      "program": "programs/079-error-parse-digit.tok",
+      "expected": "expected/079-error-parse-digit.out",
+      "expected_stdout": "7 2\n"
+    },
+    {
+      "id": 80,
+      "name": "080-bool-slice-compare",
+      "category": "errors",
+      "program": "programs/080-bool-slice-compare.tok",
+      "expected": "expected/080-bool-slice-compare.out",
+      "expected_stdout": "true true\n"
+    },
+    {
+      "id": 81,
+      "name": "081-float-add-print",
+      "category": "floats",
+      "program": "programs/081-float-add-print.tok",
+      "expected": "expected/081-float-add-print.out",
+      "expected_stdout": "3.75 0.3\n"
+    },
+    {
+      "id": 82,
+      "name": "082-float-div",
+      "category": "floats",
+      "program": "programs/082-float-div.tok",
+      "expected": "expected/082-float-div.out",
+      "expected_stdout": "3.333333 3.5\n"
+    },
+    {
+      "id": 83,
+      "name": "083-float-area",
+      "category": "floats",
+      "program": "programs/083-float-area.tok",
+      "expected": "expected/083-float-area.out",
+      "expected_stdout": "12.566371\n"
+    },
+    {
+      "id": 84,
+      "name": "084-float-conversions",
+      "category": "floats",
+      "program": "programs/084-float-conversions.tok",
+      "expected": "expected/084-float-conversions.out",
+      "expected_stdout": "9 -9 7.0\n"
+    },
+    {
+      "id": 85,
+      "name": "085-float-sqrt-floor",
+      "category": "floats",
+      "program": "programs/085-float-sqrt-floor.tok",
+      "expected": "expected/085-float-sqrt-floor.out",
+      "expected_stdout": "1.414214 -2.0 2.0\n"
+    },
+    {
+      "id": 86,
+      "name": "086-float-round-fmin-fmax",
+      "category": "floats",
+      "program": "programs/086-float-round-fmin-fmax.tok",
+      "expected": "expected/086-float-round-fmin-fmax.out",
+      "expected_stdout": "2.0 4.0 1.0 2.0\n"
+    },
+    {
+      "id": 87,
+      "name": "087-float-slice-sum",
+      "category": "floats",
+      "program": "programs/087-float-slice-sum.tok",
+      "expected": "expected/087-float-slice-sum.out",
+      "expected_stdout": "7.0\n"
+    },
+    {
+      "id": 88,
+      "name": "088-float-inf-negzero",
+      "category": "floats",
+      "program": "programs/088-float-inf-negzero.tok",
+      "expected": "expected/088-float-inf-negzero.out",
+      "expected_stdout": "inf 0.0\n"
+    },
+    {
+      "id": 89,
+      "name": "089-float-compare",
+      "category": "floats",
+      "program": "programs/089-float-compare.tok",
+      "expected": "expected/089-float-compare.out",
+      "expected_stdout": "true true\n"
+    },
+    {
+      "id": 90,
+      "name": "090-float-average",
+      "category": "floats",
+      "program": "programs/090-float-average.tok",
+      "expected": "expected/090-float-average.out",
+      "expected_stdout": "5.0\n"
+    },
+    {
+      "id": 91,
+      "name": "091-promise-clamp",
+      "category": "promises",
+      "program": "programs/091-promise-clamp.tok",
+      "expected": "expected/091-promise-clamp.out",
+      "expected_stdout": "100 0 42\n"
+    },
+    {
+      "id": 92,
+      "name": "092-promise-transfer",
+      "category": "promises",
+      "program": "programs/092-promise-transfer.tok",
+      "expected": "expected/092-promise-transfer.out",
+      "expected_stdout": "70\n"
+    },
+    {
+      "id": 93,
+      "name": "093-promise-sum-slice",
+      "category": "promises",
+      "program": "programs/093-promise-sum-slice.tok",
+      "expected": "expected/093-promise-sum-slice.out",
+      "expected_stdout": "18\n"
+    },
+    {
+      "id": 94,
+      "name": "094-decreases-countdown",
+      "category": "promises",
+      "program": "programs/094-decreases-countdown.tok",
+      "expected": "expected/094-decreases-countdown.out",
+      "expected_stdout": "50\n"
+    },
+    {
+      "id": 95,
+      "name": "095-lcg-random-seeded",
+      "category": "mixed",
+      "program": "programs/095-lcg-random-seeded.tok",
+      "expected": "expected/095-lcg-random-seeded.out",
+      "expected_stdout": "6 75 24 73 78 \n"
+    },
+    {
+      "id": 96,
+      "name": "096-run-length-ish",
+      "category": "mixed",
+      "program": "programs/096-run-length-ish.tok",
+      "expected": "expected/096-run-length-ish.out",
+      "expected_stdout": "3\n"
+    },
+    {
+      "id": 97,
+      "name": "097-matrix-multiply-2x2",
+      "category": "mixed",
+      "program": "programs/097-matrix-multiply-2x2.tok",
+      "expected": "expected/097-matrix-multiply-2x2.out",
+      "expected_stdout": "19 22 \n43 50 \n"
+    },
+    {
+      "id": 98,
+      "name": "098-stack-sim",
+      "category": "mixed",
+      "program": "programs/098-stack-sim.tok",
+      "expected": "expected/098-stack-sim.out",
+      "expected_stdout": "30 20\n"
+    },
+    {
+      "id": 99,
+      "name": "099-queue-ring",
+      "category": "mixed",
+      "program": "programs/099-queue-ring.tok",
+      "expected": "expected/099-queue-ring.out",
+      "expected_stdout": "7 8\n"
+    },
+    {
+      "id": 100,
+      "name": "100-checksum-bytes",
+      "category": "mixed",
+      "program": "programs/100-checksum-bytes.tok",
+      "expected": "expected/100-checksum-bytes.out",
+      "expected_stdout": "941344859\n"
+    }
+  ]
+}

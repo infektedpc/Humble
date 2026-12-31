@@ -1,0 +1,6 @@
+fn main() !io {
+xs:=[7,2,19,4,19,1]
+hi:=xs[0]; lo:=xs[0]
+for x in xs { if x>hi {hi=x} if x<lo {lo=x} }
+print(hi); print(" "); print(lo); print("\n")
+}

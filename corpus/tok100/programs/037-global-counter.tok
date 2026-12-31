@@ -1,0 +1,3 @@
+count:=0
+fn bump(){ count+=1 }
+fn main() !io { bump(); bump(); bump(); print(count); print("\n") }

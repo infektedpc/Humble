@@ -1,0 +1,2 @@
+fn clamp(x:i64,cap:i64)->i64 promise cap>=0 && cap<=1000000 ensures ret<=cap && ret>=0 { if x<0 {ret 0} if x>cap {ret cap} ret x }
+fn main() !io { print(clamp(150,100)); print(" "); print(clamp(0-5,100)); print(" "); print(clamp(42,100)); print("\n") }

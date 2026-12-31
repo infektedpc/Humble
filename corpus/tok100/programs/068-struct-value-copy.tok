@@ -1,0 +1,2 @@
+struct P{x:i64}
+fn main() !io { a:=P{x:1}; b:=a; b.x=99; print(a.x); print(" "); print(b.x); print("\n") }

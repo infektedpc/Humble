@@ -1,0 +1,5 @@
+fn main() !io {
+s:="mississippi"; n:=0
+for c in s { if c=='s' { n+=1 } }
+print(n); print("\n")
+}

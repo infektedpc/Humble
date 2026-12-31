@@ -1,0 +1,5 @@
+fn main() !io {
+s:="abcxyz"; r:=alloc(u8,len(s))
+for i in 0..len(s) { r[i]=u8(97+(i64(s[i])-97+3)%26) }
+print(r); print("\n")
+}

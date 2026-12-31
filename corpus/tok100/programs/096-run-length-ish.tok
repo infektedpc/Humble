@@ -1,0 +1,5 @@
+fn main() !io {
+s:="aaabbbcc"; runs:=1
+for i in 1..len(s) { if s[i]!=s[i-1] { runs+=1 } }
+print(runs); print("\n")
+}

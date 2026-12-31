@@ -1,0 +1,5 @@
+fn main() !io {
+s:="tok"; r:=alloc(u8,len(s))
+for i in 0..len(s) { r[i]=s[len(s)-1-i] }
+print(r); print("\n")
+}

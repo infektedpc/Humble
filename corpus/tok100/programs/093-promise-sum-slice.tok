@@ -1,0 +1,2 @@
+fn total(xs:[]i64)->i64 promise len(xs)<=1000 && each(xs)>=0 && each(xs)<=1000 ensures ret==sum(xs) && ret>=0 { s:=0; for x in xs invariant s==seen && s>=0 { s+=x } ret s }
+fn main() !io { print(total([5,6,7])); print("\n") }

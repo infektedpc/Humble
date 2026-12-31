@@ -1,0 +1,6 @@
+fn main() !io {
+xs:=[1,2,3,4,5]
+for i in 0..len(xs)/2 { t:=xs[i]; xs[i]=xs[len(xs)-1-i]; xs[len(xs)-1-i]=t }
+for x in xs { print(x); print(" ") }
+print("\n")
+}

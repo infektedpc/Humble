@@ -1,0 +1,6 @@
+fn main() !io {
+x:=17
+if x>10 { x=10 }
+if x<0 { x=0 }
+print(x); print("\n")
+}

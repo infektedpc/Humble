@@ -1,0 +1,4 @@
+fn main() !io {
+f:=1|4|16
+print(f); print(" "); print(f&4!=0); print(" "); print(f&2!=0); print("\n")
+}

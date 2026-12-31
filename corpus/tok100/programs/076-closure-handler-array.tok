@@ -1,0 +1,2 @@
+fn make_adder(k:i64)->fn(i64)->i64{ ret fn(x:i64)->i64{ret x+k} }
+fn main() !io { hs:=[make_adder(3),make_adder(100),fn(x:i64)->i64{ret x*10}]; t:=0; for h in hs { t+=h(1) } print(t); print("\n") }

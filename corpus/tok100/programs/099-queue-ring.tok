@@ -1,0 +1,5 @@
+fn main() !io {
+q:=alloc(i64,4); head:=0; tail:=0
+q[tail%4]=7; tail+=1; q[tail%4]=8; tail+=1; q[tail%4]=9; tail+=1
+print(q[head%4]); head+=1; print(" "); print(q[head%4]); print("\n")
+}

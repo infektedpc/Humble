@@ -1,0 +1,2 @@
+fn make_adder(k:i64)->fn(i64)->i64{ ret fn(x:i64)->i64{ret x+k} }
+fn main() !io { add3:=make_adder(3); add100:=make_adder(100); print(add3(10)); print(" "); print(add100(10)); print("\n") }

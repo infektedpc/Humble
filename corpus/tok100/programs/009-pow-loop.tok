@@ -1,0 +1,5 @@
+fn main() !io {
+r:=1
+for i in 0..10 { r*=3 }
+print(r); print("\n")
+}

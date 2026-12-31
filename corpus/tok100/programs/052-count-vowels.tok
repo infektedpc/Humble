@@ -1,0 +1,5 @@
+fn main() !io {
+s:="programming"; n:=0
+for c in s { if c=='a'||c=='e'||c=='i'||c=='o'||c=='u' { n+=1 } }
+print(n); print("\n")
+}

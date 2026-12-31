@@ -1,0 +1,2 @@
+fn digit(c:u8)->!i64{ if c<'0'||c>'9' {ret err(2)} ret ok(i64(c)-48) }
+fn main() !io { print(match digit('7'){Ok(v)=>v,Err(e)=>0-e}); print(" "); print(match digit('x'){Ok(v)=>v,Err(e)=>e}); print("\n") }

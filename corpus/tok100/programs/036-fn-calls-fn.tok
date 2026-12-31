@@ -1,0 +1,3 @@
+fn sq(x:i64)->i64{ret x*x}
+fn sumsq(a:i64,b:i64)->i64{ret sq(a)+sq(b)}
+fn main() !io { print(sumsq(3,4)); print("\n") }

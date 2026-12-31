@@ -1,0 +1,5 @@
+fn main() !io {
+count:=0
+for n in 2..50 { prime:=true; d:=2; for d*d<=n { if n%d==0 { prime=false } d+=1 } if prime { count+=1 } }
+print(count); print("\n")
+}

@@ -1,0 +1,7 @@
+fn main() !io {
+xs:=[1,2,2,3,3,3,1]
+h:=alloc(i64,4)
+for x in xs { h[x]+=1 }
+for i in 1..4 { print(h[i]); print(" ") }
+print("\n")
+}

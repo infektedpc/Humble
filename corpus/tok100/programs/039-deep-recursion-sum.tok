@@ -1,0 +1,2 @@
+fn sumto(n:i64)->i64{ if n==0 {ret 0} ret n+sumto(n-1) }
+fn main() !io { print(sumto(500)); print("\n") }

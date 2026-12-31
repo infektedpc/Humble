@@ -1,0 +1,1 @@
+fn main() !io { clicks:=alloc(i64,1); inc:=fn(n:i64) !io { clicks[0]+=n }; inc(1); inc(2); print(clicks[0]); print("\n") }

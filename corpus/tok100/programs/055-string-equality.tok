@@ -1,0 +1,3 @@
+fn main() !io {
+print("abc"=="abc"); print(" "); print("abc"=="abd"); print("\n")
+}

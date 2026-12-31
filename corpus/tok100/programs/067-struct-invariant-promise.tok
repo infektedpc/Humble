@@ -1,0 +1,3 @@
+struct Ledger{supply:i64,a:i64,b:i64, invariant supply==a+b && a>=0 && b>=0}
+fn move(l:Ledger,amt:i64)->Ledger promise amt>=0 && amt<=l.a ensures ret.supply==l.supply { ret Ledger{supply:l.supply,a:l.a-amt,b:l.b+amt} }
+fn main() !io { l:=move(Ledger{supply:100,a:70,b:30},25); print(l.a); print(" "); print(l.b); print(" "); print(l.supply); print("\n") }

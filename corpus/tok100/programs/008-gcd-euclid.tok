@@ -1,0 +1,5 @@
+fn main() !io {
+a:=1071; b:=462
+for b!=0 { t:=a%b; a=b; b=t }
+print(a); print("\n")
+}

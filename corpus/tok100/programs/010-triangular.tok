@@ -1,0 +1,5 @@
+fn main() !io {
+s:=0
+for i in 1..101 { s+=i }
+print(s); print("\n")
+}

@@ -1,0 +1,5 @@
+fn main() !io {
+m:=[[1,2],[3,4,5],[6]]; total:=0
+for row in m { for v in row { total+=v } }
+print(total); print("\n")
+}

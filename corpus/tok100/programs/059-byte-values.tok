@@ -1,0 +1,4 @@
+fn main() !io {
+s:="Az"
+print(i64(s[0])); print(" "); print(i64(s[1])); print("\n")
+}

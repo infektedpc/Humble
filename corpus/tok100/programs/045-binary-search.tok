@@ -1,0 +1,6 @@
+fn main() !io {
+xs:=[2,5,8,12,16,23,38,56,72,91]
+lo:=0; hi:=len(xs)-1; found:=0-1
+for lo<=hi { mid:=(lo+hi)/2; if xs[mid]==23 { found=mid; lo=hi+1 } else if xs[mid]<23 { lo=mid+1 } else { hi=mid-1 } }
+print(found); print("\n")
+}

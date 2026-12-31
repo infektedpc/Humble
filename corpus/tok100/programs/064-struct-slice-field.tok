@@ -1,0 +1,2 @@
+struct Bag{items:[]i64,label:[]u8}
+fn main() !io { b:=Bag{items:[1,2,3],label:"bag"}; print(len(b.items)); print(" "); print(b.label); print("\n") }

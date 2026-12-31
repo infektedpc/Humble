@@ -1,0 +1,2 @@
+fn map(xs:[]i64,cb:fn(i64)->i64)->[]i64{ out:=alloc(i64,len(xs)); for i in 0..len(xs){out[i]=cb(xs[i])} ret out }
+fn main() !io { ys:=map([1,2,3,4],fn(x){ret x*x}); print(ys[3]); print("\n") }

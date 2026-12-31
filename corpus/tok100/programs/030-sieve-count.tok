@@ -1,0 +1,7 @@
+fn main() !io {
+xs:=alloc(i64,31)
+for i in 2..31 { if xs[i]==0 { for j in i*i..31 { if j%i==0 { xs[j]=1 } } } }
+c:=0
+for i in 2..31 { if xs[i]==0 { c+=1 } }
+print(c); print("\n")
+}

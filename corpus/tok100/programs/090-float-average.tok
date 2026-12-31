@@ -1,0 +1,5 @@
+fn main() !io {
+xs:=[2.0,4.0,9.0]; s:=0.0
+for x in xs { s+=x }
+print(s/f64(len(xs))); print("\n")
+}

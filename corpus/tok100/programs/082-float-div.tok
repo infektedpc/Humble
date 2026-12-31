@@ -1,0 +1,3 @@
+fn main() !io {
+print(10.0/3.0); print(" "); print(f64(7)/2); print("\n")
+}
