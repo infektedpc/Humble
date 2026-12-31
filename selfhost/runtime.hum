@@ -1,0 +1,1104 @@
+# The Humble compiler, stage 1: the run-time helpers, as data.
+# compiler.hum prints these assembly lines after the code it
+# makes for a program, exactly as stage 0 does: small helpers
+# written by hand in assembly, using the C library only for
+# printing and memory. Text values are an 8-byte length, then
+# the letters, then a zero byte. Keeping the helpers as text
+# here means the stage 1 compiler is self-contained: it needs
+# no other file at run time to finish a program.
+
+to say_runtime_part_1:
+    changeable lines be an empty list of text
+    add "# ---------------------------------------------------------------------" to lines
+    add "# Small helpers written by hand in assembly. They only use the C library" to lines
+    add "# for printing and memory; there is no interpreter or garbage collector." to lines
+    add "# Text values are: 8-byte length, then the letters, then a zero byte." to lines
+    add "# ---------------------------------------------------------------------" to lines
+    add "" to lines
+    add "    # humble_fail(message): print the message and stop with exit code 1." to lines
+    add "humble_fail:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq stderr@GOTPCREL(%rip), %rax" to lines
+    add "    movq (%rax), %rdi" to lines
+    add "    leaq .Lfmt_line(%rip), %rsi" to lines
+    add "    movq (%rsp), %rdx" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    call fprintf" to lines
+    add "    movl $1, %edi" to lines
+    add "    call exit" to lines
+    add "" to lines
+    add "humble_fail_divide_by_zero:" to lines
+    add "    leaq .Lmsg_divide_by_zero(%rip), %rdi" to lines
+    add "    jmp humble_fail" to lines
+    add "" to lines
+    add "humble_fail_overflow:" to lines
+    add "    leaq .Lmsg_overflow(%rip), %rdi" to lines
+    add "    jmp humble_fail" to lines
+    add "" to lines
+    add "    # humble_say_number(value)" to lines
+    add "humble_say_number:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq %rdi, %rsi" to lines
+    add "    leaq .Lfmt_number(%rip), %rdi" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    call printf" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_say_text(text)" to lines
+    add "humble_say_text:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq (%rdi), %rsi          # length" to lines
+    add "    leaq 8(%rdi), %rdx         # letters" to lines
+    add "    leaq .Lfmt_text(%rip), %rdi" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    call printf" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_say_truth(value): prints yes or no." to lines
+    add "humble_say_truth:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    testq %rdi, %rdi" to lines
+    add "    je .Lsay_no" to lines
+    add "    leaq .Lword_yes(%rip), %rdi" to lines
+    add "    jmp .Lsay_truth_go" to lines
+    add ".Lsay_no:" to lines
+    add "    leaq .Lword_no(%rip), %rdi" to lines
+    add ".Lsay_truth_go:" to lines
+    add "    call puts" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_concat(left, right) -> new text joining both." to lines
+    add "    # Note: joined text is not freed yet; see SPEC.md honest gaps." to lines
+    add "humble_concat:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $48, %rsp" to lines
+    add "    movq %rdi, (%rsp)          # left" to lines
+    add "    movq %rsi, 8(%rsp)         # right" to lines
+    add "    movq (%rdi), %rax" to lines
+    add "    addq (%rsi), %rax" to lines
+    add "    movq %rax, 24(%rsp)        # total length" to lines
+    add "    leaq 17(%rax), %rdi        # length field + letters + zero byte" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lconcat_no_memory" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_2:
+    changeable lines be an empty list of text
+    add "    movq %rax, 16(%rsp)        # new text" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    movq %rcx, (%rax)" to lines
+    add "    movq (%rsp), %rsi" to lines
+    add "    movq (%rsi), %rdx" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    leaq 8(%rax), %rdi" to lines
+    add "    call memcpy" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq (%rax), %rcx          # left length = offset for right part" to lines
+    add "    movq 16(%rsp), %rdi" to lines
+    add "    leaq 8(%rdi,%rcx), %rdi" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    movq (%rsi), %rdx" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    call memcpy" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    movb $0, 8(%rax,%rcx)" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lconcat_no_memory:" to lines
+    add "    leaq .Lmsg_no_memory(%rip), %rdi" to lines
+    add "    call humble_fail" to lines
+    add "" to lines
+    add "    # humble_text_equal(left, right) -> 1 if the same letters, else 0." to lines
+    add "humble_text_equal:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq %rsi, 8(%rsp)" to lines
+    add "    movq (%rdi), %rax" to lines
+    add "    cmpq (%rsi), %rax" to lines
+    add "    jne .Ltext_not_equal" to lines
+    add "    movq %rax, %rdx" to lines
+    add "    leaq 8(%rdi), %rdi" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    call memcmp" to lines
+    add "    testl %eax, %eax" to lines
+    add "    sete %al" to lines
+    add "    movzbq %al, %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Ltext_not_equal:" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_starts_with(text, beginning) -> 1 or 0." to lines
+    add "humble_starts_with:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq %rsi, 8(%rsp)" to lines
+    add "    movq (%rsi), %rax          # beginning length" to lines
+    add "    cmpq (%rdi), %rax" to lines
+    add "    ja .Lstarts_no             # beginning longer than the text" to lines
+    add "    movq %rax, %rdx" to lines
+    add "    leaq 8(%rdi), %rdi" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    call memcmp" to lines
+    add "    testl %eax, %eax" to lines
+    add "    sete %al" to lines
+    add "    movzbq %al, %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lstarts_no:" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_contains(text, piece) -> 1 or 0." to lines
+    add "humble_contains:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    leaq 8(%rdi), %rdi" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    call strstr" to lines
+    add "    testq %rax, %rax" to lines
+    add "    setne %al" to lines
+    add "    movzbq %al, %rax" to lines
+    add "    leave" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_3:
+    changeable lines be an empty list of text
+    add "    ret" to lines
+    add "" to lines
+    add "    # ---- lists -------------------------------------------------------" to lines
+    add "    # A list is: 8-byte count, 8-byte room, pointer to the items." to lines
+    add "    # Items are 8 bytes each (number, truth, or pointer to text/list)." to lines
+    add "    # Lists are shared when named or lent; adding grows the items and" to lines
+    add "    # every name for the list sees the new item. Nothing is freed yet." to lines
+    add "" to lines
+    add "    # humble_fail_item(index, count): plain bounds message, then stop." to lines
+    add "humble_fail_item:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq %rsi, %rcx" to lines
+    add "    movq %rdi, %rdx" to lines
+    add "    movq stderr@GOTPCREL(%rip), %rax" to lines
+    add "    movq (%rax), %rdi" to lines
+    add "    leaq .Lfmt_item(%rip), %rsi" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    call fprintf" to lines
+    add "    movl $1, %edi" to lines
+    add "    call exit" to lines
+    add "" to lines
+    add "    # humble_fail_letter(index, count)" to lines
+    add "humble_fail_letter:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq %rsi, %rcx" to lines
+    add "    movq %rdi, %rdx" to lines
+    add "    movq stderr@GOTPCREL(%rip), %rax" to lines
+    add "    movq (%rax), %rdi" to lines
+    add "    leaq .Lfmt_letter(%rip), %rsi" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    call fprintf" to lines
+    add "    movl $1, %edi" to lines
+    add "    call exit" to lines
+    add "" to lines
+    add "    # humble_list_new() -> empty list with room for 8 items." to lines
+    add "humble_list_new:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq $24, %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, (%rsp)" to lines
+    add "    movq $0, (%rax)            # count" to lines
+    add "    movq $8, 8(%rax)           # room" to lines
+    add "    movq $64, %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    movq %rax, 16(%rcx)        # items" to lines
+    add "    movq %rcx, %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_list_add(list, value) -> the same list, one item longer." to lines
+    add "humble_list_add:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)          # list" to lines
+    add "    movq %rsi, 8(%rsp)         # value" to lines
+    add "    movq (%rdi), %rax          # count" to lines
+    add "    cmpq 8(%rdi), %rax" to lines
+    add "    jb .Ladd_room              # count < room: space already" to lines
+    add "    movq 8(%rdi), %rax" to lines
+    add "    addq %rax, %rax            # double the room" to lines
+    add "    movq %rax, 8(%rdi)" to lines
+    add "    leaq (,%rax,8), %rsi" to lines
+    add "    movq 16(%rdi), %rdi" to lines
+    add "    call realloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    movq %rax, 16(%rcx)" to lines
+    add ".Ladd_room:" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    movq (%rcx), %rax          # count = where the new item goes" to lines
+    add "    movq 16(%rcx), %rdx" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    movq %rsi, (%rdx,%rax,8)" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_4:
+    changeable lines be an empty list of text
+    add "    incq (%rcx)" to lines
+    add "    movq %rcx, %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_list_get(list, index) -> item, counting from 1, checked." to lines
+    add "humble_list_get:" to lines
+    add "    cmpq $1, %rsi" to lines
+    add "    jl .Lget_bad" to lines
+    add "    cmpq (%rdi), %rsi" to lines
+    add "    jg .Lget_bad" to lines
+    add "    movq 16(%rdi), %rax" to lines
+    add "    decq %rsi" to lines
+    add "    movq (%rax,%rsi,8), %rax" to lines
+    add "    ret" to lines
+    add ".Lget_bad:" to lines
+    add "    movq (%rdi), %rax" to lines
+    add "    movq %rsi, %rdi" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    jmp humble_fail_item" to lines
+    add "" to lines
+    add "    # humble_list_contains_value(list, value) -> 1 or 0 (numbers/truth)." to lines
+    add "humble_list_contains_value:" to lines
+    add "    xorl %ecx, %ecx" to lines
+    add ".Lcontains_value_top:" to lines
+    add "    cmpq (%rdi), %rcx" to lines
+    add "    jae .Lcontains_no" to lines
+    add "    movq 16(%rdi), %rax" to lines
+    add "    cmpq %rsi, (%rax,%rcx,8)" to lines
+    add "    je .Lcontains_yes" to lines
+    add "    incq %rcx" to lines
+    add "    jmp .Lcontains_value_top" to lines
+    add ".Lcontains_yes:" to lines
+    add "    movq $1, %rax" to lines
+    add "    ret" to lines
+    add ".Lcontains_no:" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_list_contains_text(list, text) -> 1 or 0." to lines
+    add "humble_list_contains_text:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq %rsi, 8(%rsp)" to lines
+    add "    movq $0, 16(%rsp)          # index" to lines
+    add ".Lcontains_text_top:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq 16(%rsp), %rcx" to lines
+    add "    cmpq (%rax), %rcx" to lines
+    add "    jae .Lcontains_text_no" to lines
+    add "    movq 16(%rax), %rax" to lines
+    add "    movq (%rax,%rcx,8), %rdi" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    call humble_text_equal" to lines
+    add "    testq %rax, %rax" to lines
+    add "    jne .Lcontains_text_yes" to lines
+    add "    incq 16(%rsp)" to lines
+    add "    jmp .Lcontains_text_top" to lines
+    add ".Lcontains_text_yes:" to lines
+    add "    movq $1, %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lcontains_text_no:" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # ---- fuller text ---------------------------------------------------" to lines
+    add "    # humble_letter(text, index) -> one-letter text, counting from 1." to lines
+    add "humble_letter:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq %rsi, 8(%rsp)" to lines
+    add "    cmpq $1, %rsi" to lines
+    add "    jl .Lletter_bad" to lines
+    add "    cmpq (%rdi), %rsi" to lines
+    add "    jg .Lletter_bad" to lines
+    add "    movq $17, %rdi             # length field + 1 letter + zero byte, rounded" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq $1, (%rax)" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    movq 8(%rsp), %rdx" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_5:
+    changeable lines be an empty list of text
+    add "    movb 7(%rcx,%rdx), %dl     # letters start at +8, index counts from 1" to lines
+    add "    movb %dl, 8(%rax)" to lines
+    add "    movb $0, 9(%rax)" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lletter_bad:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq (%rax), %rsi" to lines
+    add "    movq 8(%rsp), %rdi" to lines
+    add "    call humble_fail_letter" to lines
+    add "" to lines
+    add "    # humble_slice(text, from, to) -> letters from..to inclusive, from 1." to lines
+    add "    # An empty piece is letters N+1 to N. Anything else out of range stops." to lines
+    add "humble_slice:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $48, %rsp" to lines
+    add "    movq %rdi, (%rsp)          # text" to lines
+    add "    movq %rsi, 8(%rsp)         # from" to lines
+    add "    movq %rdx, 16(%rsp)        # to" to lines
+    add "    cmpq $1, %rsi" to lines
+    add "    jl .Lslice_bad_from" to lines
+    add "    cmpq (%rdi), %rdx" to lines
+    add "    jg .Lslice_bad_to" to lines
+    add "    movq %rdx, %rax" to lines
+    add "    incq %rax" to lines
+    add "    cmpq %rax, %rsi" to lines
+    add "    jg .Lslice_bad_from        # from > to+1 goes backwards" to lines
+    add "    movq %rdx, %rax" to lines
+    add "    subq %rsi, %rax" to lines
+    add "    incq %rax                  # new length, may be 0" to lines
+    add "    cmpq $0, %rax" to lines
+    add "    jge .Lslice_len_ok" to lines
+    add "    xorl %eax, %eax" to lines
+    add ".Lslice_len_ok:" to lines
+    add "    movq %rax, 24(%rsp)" to lines
+    add "    leaq 17(%rax), %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, 32(%rsp)" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    movq %rcx, (%rax)" to lines
+    add "    movq (%rsp), %rsi" to lines
+    add "    movq 8(%rsp), %rcx" to lines
+    add "    leaq 7(%rsi,%rcx), %rsi    # first wanted letter" to lines
+    add "    leaq 8(%rax), %rdi" to lines
+    add "    movq 24(%rsp), %rdx" to lines
+    add "    call memcpy" to lines
+    add "    movq 32(%rsp), %rax" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    movb $0, 8(%rax,%rcx)" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lslice_bad_from:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq (%rax), %rsi" to lines
+    add "    movq 8(%rsp), %rdi" to lines
+    add "    call humble_fail_letter" to lines
+    add ".Lslice_bad_to:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq (%rax), %rsi" to lines
+    add "    movq 16(%rsp), %rdi" to lines
+    add "    call humble_fail_letter" to lines
+    add "" to lines
+    add "    # humble_split(text, separator) -> list of text pieces." to lines
+    add "    # \"a,,b\" splits into \"a\", \"\", \"b\"; a trailing separator leaves an" to lines
+    add "    # empty last piece. Splitting by empty text stops with a message." to lines
+    add "humble_split:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $64, %rsp" to lines
+    add "    movq %rdi, (%rsp)          # text" to lines
+    add "    movq %rsi, 8(%rsp)         # separator" to lines
+    add "    cmpq $0, (%rsi)" to lines
+    add "    je .Lsplit_empty_sep" to lines
+    add "    call humble_list_new" to lines
+    add "    movq %rax, 16(%rsp)        # list" to lines
+    add "    movq $0, 24(%rsp)          # start (0-based)" to lines
+    add "    movq $0, 32(%rsp)          # scan position (0-based)" to lines
+    add ".Lsplit_top:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq 32(%rsp), %rcx" to lines
+    add "    movq 8(%rsp), %rdx" to lines
+    add "    movq (%rdx), %rdx          # separator length" to lines
+    add "    movq %rcx, %rsi" to lines
+    add "    addq %rdx, %rsi" to lines
+    add "    cmpq (%rax), %rsi" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_6:
+    changeable lines be an empty list of text
+    add "    ja .Lsplit_tail            # no room for the separator here" to lines
+    add "    leaq 8(%rax,%rcx), %rdi" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    call memcmp                # rdx still holds separator length" to lines
+    add "    testl %eax, %eax" to lines
+    add "    jne .Lsplit_step" to lines
+    add "    # Found it: piece is letters start+1 .. scan (1-based inclusive)." to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    movq 24(%rsp), %rsi" to lines
+    add "    incq %rsi" to lines
+    add "    movq 32(%rsp), %rdx" to lines
+    add "    call humble_slice" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    movq 16(%rsp), %rdi" to lines
+    add "    call humble_list_add" to lines
+    add "    movq 8(%rsp), %rax" to lines
+    add "    movq (%rax), %rax" to lines
+    add "    addq %rax, 32(%rsp)" to lines
+    add "    movq 32(%rsp), %rax" to lines
+    add "    movq %rax, 24(%rsp)" to lines
+    add "    jmp .Lsplit_top" to lines
+    add ".Lsplit_step:" to lines
+    add "    incq 32(%rsp)" to lines
+    add "    jmp .Lsplit_top" to lines
+    add ".Lsplit_tail:" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    movq 24(%rsp), %rsi" to lines
+    add "    incq %rsi" to lines
+    add "    movq (%rdi), %rdx" to lines
+    add "    call humble_slice" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    movq 16(%rsp), %rdi" to lines
+    add "    call humble_list_add" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lsplit_empty_sep:" to lines
+    add "    leaq .Lmsg_split_empty(%rip), %rdi" to lines
+    add "    call humble_fail" to lines
+    add "" to lines
+    add "    # humble_join(list of text, separator) -> one piece of text." to lines
+    add "humble_join:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $64, %rsp" to lines
+    add "    movq %rdi, (%rsp)          # list" to lines
+    add "    movq %rsi, 8(%rsp)         # separator" to lines
+    add "    movq $0, 16(%rsp)          # total length" to lines
+    add "    movq $0, 24(%rsp)          # index" to lines
+    add ".Ljoin_measure:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    cmpq (%rax), %rcx" to lines
+    add "    jae .Ljoin_alloc" to lines
+    add "    testq %rcx, %rcx" to lines
+    add "    je .Ljoin_no_sep_yet" to lines
+    add "    movq 8(%rsp), %rdx" to lines
+    add "    movq (%rdx), %rdx" to lines
+    add "    addq %rdx, 16(%rsp)" to lines
+    add ".Ljoin_no_sep_yet:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq 16(%rax), %rax" to lines
+    add "    movq (%rax,%rcx,8), %rax" to lines
+    add "    movq (%rax), %rax" to lines
+    add "    addq %rax, 16(%rsp)" to lines
+    add "    incq 24(%rsp)" to lines
+    add "    jmp .Ljoin_measure" to lines
+    add ".Ljoin_alloc:" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    leaq 17(%rax), %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, 32(%rsp)        # new text" to lines
+    add "    movq 16(%rsp), %rcx" to lines
+    add "    movq %rcx, (%rax)" to lines
+    add "    movq $0, 40(%rsp)          # write position" to lines
+    add "    movq $0, 24(%rsp)          # index" to lines
+    add ".Ljoin_copy:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    cmpq (%rax), %rcx" to lines
+    add "    jae .Ljoin_done" to lines
+    add "    testq %rcx, %rcx" to lines
+    add "    je .Ljoin_piece" to lines
+    add "    movq 32(%rsp), %rdi" to lines
+    add "    movq 40(%rsp), %rcx" to lines
+    add "    leaq 8(%rdi,%rcx), %rdi" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_7:
+    changeable lines be an empty list of text
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    movq (%rsi), %rdx" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    call memcpy" to lines
+    add "    movq 8(%rsp), %rax" to lines
+    add "    movq (%rax), %rax" to lines
+    add "    addq %rax, 40(%rsp)" to lines
+    add ".Ljoin_piece:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq 16(%rax), %rax" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    movq (%rax,%rcx,8), %rsi" to lines
+    add "    movq (%rsi), %rdx" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    movq 32(%rsp), %rdi" to lines
+    add "    movq 40(%rsp), %rcx" to lines
+    add "    leaq 8(%rdi,%rcx), %rdi" to lines
+    add "    call memcpy" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq 16(%rax), %rax" to lines
+    add "    movq 24(%rsp), %rcx" to lines
+    add "    movq (%rax,%rcx,8), %rax" to lines
+    add "    movq (%rax), %rax" to lines
+    add "    addq %rax, 40(%rsp)" to lines
+    add "    incq 24(%rsp)" to lines
+    add "    jmp .Ljoin_copy" to lines
+    add ".Ljoin_done:" to lines
+    add "    movq 32(%rsp), %rax" to lines
+    add "    movq 16(%rsp), %rcx" to lines
+    add "    movb $0, 8(%rax,%rcx)" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_case(text, upper?) -> copy in upper or lower case (ASCII)." to lines
+    add "humble_case:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq %rsi, 8(%rsp)" to lines
+    add "    movq (%rdi), %rax" to lines
+    add "    leaq 17(%rax), %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, 16(%rsp)" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    movq (%rcx), %rdx" to lines
+    add "    movq %rdx, (%rax)" to lines
+    add "    leaq 8(%rcx), %rsi" to lines
+    add "    leaq 8(%rax), %rdi" to lines
+    add "    call memcpy" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    movq (%rax), %rcx" to lines
+    add "    movb $0, 8(%rax,%rcx)" to lines
+    add "    xorl %ecx, %ecx" to lines
+    add ".Lcase_top:" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    cmpq (%rax), %rcx" to lines
+    add "    jae .Lcase_done" to lines
+    add "    movb 8(%rax,%rcx), %dl" to lines
+    add "    cmpq $0, 8(%rsp)" to lines
+    add "    je .Lcase_lower" to lines
+    add "    cmpb $97, %dl              # 'a'" to lines
+    add "    jb .Lcase_next" to lines
+    add "    cmpb $122, %dl             # 'z'" to lines
+    add "    ja .Lcase_next" to lines
+    add "    subb $32, %dl" to lines
+    add "    jmp .Lcase_store" to lines
+    add ".Lcase_lower:" to lines
+    add "    cmpb $65, %dl              # 'A'" to lines
+    add "    jb .Lcase_next" to lines
+    add "    cmpb $90, %dl              # 'Z'" to lines
+    add "    ja .Lcase_next" to lines
+    add "    addb $32, %dl" to lines
+    add ".Lcase_store:" to lines
+    add "    movb %dl, 8(%rax,%rcx)" to lines
+    add ".Lcase_next:" to lines
+    add "    incq %rcx" to lines
+    add "    jmp .Lcase_top" to lines
+    add ".Lcase_done:" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_trim(text) -> copy without spaces/tabs/newlines at the ends." to lines
+    add "humble_trim:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_8:
+    changeable lines be an empty list of text
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    xorl %ecx, %ecx            # start (0-based)" to lines
+    add ".Ltrim_start:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    cmpq (%rax), %rcx" to lines
+    add "    jae .Ltrim_have_start" to lines
+    add "    movb 8(%rax,%rcx), %dl" to lines
+    add "    cmpb $32, %dl" to lines
+    add "    je .Ltrim_start_step" to lines
+    add "    cmpb $9, %dl" to lines
+    add "    je .Ltrim_start_step" to lines
+    add "    cmpb $10, %dl" to lines
+    add "    je .Ltrim_start_step" to lines
+    add "    cmpb $13, %dl" to lines
+    add "    je .Ltrim_start_step" to lines
+    add "    jmp .Ltrim_have_start" to lines
+    add ".Ltrim_start_step:" to lines
+    add "    incq %rcx" to lines
+    add "    jmp .Ltrim_start" to lines
+    add ".Ltrim_have_start:" to lines
+    add "    movq %rcx, 8(%rsp)" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movq (%rax), %rcx          # end (exclusive)" to lines
+    add ".Ltrim_end:" to lines
+    add "    cmpq 8(%rsp), %rcx" to lines
+    add "    jbe .Ltrim_slice" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    movb 7(%rax,%rcx), %dl     # last remaining letter" to lines
+    add "    cmpb $32, %dl" to lines
+    add "    je .Ltrim_end_step" to lines
+    add "    cmpb $9, %dl" to lines
+    add "    je .Ltrim_end_step" to lines
+    add "    cmpb $10, %dl" to lines
+    add "    je .Ltrim_end_step" to lines
+    add "    cmpb $13, %dl" to lines
+    add "    je .Ltrim_end_step" to lines
+    add "    jmp .Ltrim_slice" to lines
+    add ".Ltrim_end_step:" to lines
+    add "    decq %rcx" to lines
+    add "    jmp .Ltrim_end" to lines
+    add ".Ltrim_slice:" to lines
+    add "    movq %rcx, %rdx            # to (1-based inclusive = exclusive end)" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    incq %rsi                  # from (1-based)" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    call humble_slice" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_replace(text, old, new) -> text with every old swapped for new." to lines
+    add "humble_replace:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $64, %rsp" to lines
+    add "    movq %rdi, (%rsp)          # text" to lines
+    add "    movq %rsi, 8(%rsp)         # old" to lines
+    add "    movq %rdx, 16(%rsp)        # new" to lines
+    add "    cmpq $0, (%rsi)" to lines
+    add "    je .Lreplace_empty" to lines
+    add "    movq %rdi, %rdi" to lines
+    add "    movq $1, %rsi" to lines
+    add "    xorl %edx, %edx" to lines
+    add "    call humble_slice          # empty text to build on" to lines
+    add "    movq %rax, 24(%rsp)        # result so far" to lines
+    add "    movq $0, 32(%rsp)          # position (0-based)" to lines
+    add ".Lreplace_top:" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    movq 32(%rsp), %rcx" to lines
+    add "    leaq 8(%rdi,%rcx), %rdi" to lines
+    add "    movq 8(%rsp), %rsi" to lines
+    add "    leaq 8(%rsi), %rsi" to lines
+    add "    call strstr" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lreplace_tail" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    leaq 8(%rcx), %rcx" to lines
+    add "    subq %rcx, %rax            # match position (0-based)" to lines
+    add "    movq %rax, 40(%rsp)" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    movq 32(%rsp), %rsi" to lines
+    add "    incq %rsi" to lines
+    add "    movq %rax, %rdx" to lines
+    add "    call humble_slice          # text before the match" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    movq 24(%rsp), %rdi" to lines
+    add "    call humble_concat" to lines
+    add "    movq %rax, %rdi" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_9:
+    changeable lines be an empty list of text
+    add "    movq 16(%rsp), %rsi" to lines
+    add "    call humble_concat         # ... plus the new piece" to lines
+    add "    movq %rax, 24(%rsp)" to lines
+    add "    movq 8(%rsp), %rax" to lines
+    add "    movq (%rax), %rax" to lines
+    add "    addq 40(%rsp), %rax" to lines
+    add "    movq %rax, 32(%rsp)" to lines
+    add "    jmp .Lreplace_top" to lines
+    add ".Lreplace_tail:" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    movq 32(%rsp), %rsi" to lines
+    add "    incq %rsi" to lines
+    add "    movq (%rdi), %rdx" to lines
+    add "    call humble_slice" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    movq 24(%rsp), %rdi" to lines
+    add "    call humble_concat" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lreplace_empty:" to lines
+    add "    leaq .Lmsg_replace_empty(%rip), %rdi" to lines
+    add "    call humble_fail" to lines
+    add "" to lines
+    add "    # humble_number_text(value) -> the number written out as text." to lines
+    add "humble_number_text:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $48, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq $32, %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, 8(%rsp)" to lines
+    add "    movq %rax, %rdi" to lines
+    add "    movq $32, %rsi" to lines
+    add "    leaq .Lfmt_plain_number(%rip), %rdx" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    xorl %eax, %eax" to lines
+    add "    call snprintf" to lines
+    add "    movq 8(%rsp), %rdi" to lines
+    add "    call humble_text_from_cstr" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_arguments() -> list of text: words given to the program," to lines
+    add "    # not counting the program's own name." to lines
+    add "humble_arguments:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    call humble_list_new" to lines
+    add "    movq %rax, (%rsp)          # the list" to lines
+    add "    movq $1, 8(%rsp)           # start after the program name" to lines
+    add ".Largs_top:" to lines
+    add "    movq 8(%rsp), %rax" to lines
+    add "    cmpq humble_argc(%rip), %rax" to lines
+    add "    jae .Largs_done" to lines
+    add "    movq humble_argv(%rip), %rcx" to lines
+    add "    movq (%rcx,%rax,8), %rdi" to lines
+    add "    call humble_text_from_cstr" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    call humble_list_add" to lines
+    add "    incq 8(%rsp)" to lines
+    add "    jmp .Largs_top" to lines
+    add ".Largs_done:" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    .bss" to lines
+    add "    .align 8" to lines
+    add "humble_argc: .quad 0" to lines
+    add "humble_argv: .quad 0" to lines
+    add "    .text" to lines
+    add "" to lines
+    add "    # humble_record_new(field count) -> a record: one 8-byte slot" to lines
+    add "    # per field, in declaration order, starting at zero." to lines
+    add "humble_record_new:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq $8, %rsi" to lines
+    add "    call calloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_10:
+    changeable lines be an empty list of text
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # ---- maybe / outcome boxes -----------------------------------------" to lines
+    add "    # A box is: 8-byte tag (1 = some/worked, 0 = nothing/failed)," to lines
+    add "    # then the value inside (or the failure reason, as text)." to lines
+    add "humble_box:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq %rsi, 8(%rsp)" to lines
+    add "    movq $16, %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    movq %rcx, (%rax)" to lines
+    add "    movq 8(%rsp), %rcx" to lines
+    add "    movq %rcx, 8(%rax)" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_text_from_cstr(c string) -> Humble text." to lines
+    add "humble_text_from_cstr:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    call strlen" to lines
+    add "    movq %rax, 8(%rsp)" to lines
+    add "    leaq 17(%rax), %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, 16(%rsp)" to lines
+    add "    movq 8(%rsp), %rcx" to lines
+    add "    movq %rcx, (%rax)" to lines
+    add "    movq (%rsp), %rsi" to lines
+    add "    leaq 8(%rax), %rdi" to lines
+    add "    movq 8(%rsp), %rdx" to lines
+    add "    call memcpy" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    movq 8(%rsp), %rcx" to lines
+    add "    movb $0, 8(%rax,%rcx)" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # Reason text for a failed file operation, from the system." to lines
+    add "humble_file_reason:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    call __errno_location" to lines
+    add "    movl (%rax), %edi" to lines
+    add "    call strerror" to lines
+    add "    movq %rax, %rdi" to lines
+    add "    call humble_text_from_cstr" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_read_file(path) -> outcome text (never crashes)." to lines
+    add "humble_read_file:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $48, %rsp" to lines
+    add "    leaq 8(%rdi), %rdi" to lines
+    add "    leaq .Lmode_read(%rip), %rsi" to lines
+    add "    call fopen" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lread_failed" to lines
+    add "    movq %rax, (%rsp)          # file" to lines
+    add "    movq %rax, %rdi" to lines
+    add "    xorl %esi, %esi" to lines
+    add "    movl $2, %edx              # SEEK_END" to lines
+    add "    call fseek" to lines
+    add "    testl %eax, %eax" to lines
+    add "    jne .Lread_failed_close" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    call ftell" to lines
+    add "    cmpq $0, %rax" to lines
+    add "    jl .Lread_failed_close" to lines
+    add "    movq %rax, 8(%rsp)         # length" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    call rewind" to lines
+    add "    movq 8(%rsp), %rax" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_11:
+    changeable lines be an empty list of text
+    add "    leaq 17(%rax), %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, 16(%rsp)        # new text" to lines
+    add "    movq 8(%rsp), %rcx" to lines
+    add "    movq %rcx, (%rax)" to lines
+    add "    leaq 8(%rax), %rdi" to lines
+    add "    movq $1, %rsi" to lines
+    add "    movq 8(%rsp), %rdx" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    call fread" to lines
+    add "    cmpq 8(%rsp), %rax" to lines
+    add "    jne .Lread_failed_close" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    call fclose" to lines
+    add "    movq 16(%rsp), %rax" to lines
+    add "    movq 8(%rsp), %rcx" to lines
+    add "    movb $0, 8(%rax,%rcx)" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    movq $1, %rdi              # worked" to lines
+    add "    call humble_box" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lread_failed_close:" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    call fclose" to lines
+    add ".Lread_failed:" to lines
+    add "    call humble_file_reason" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    xorl %edi, %edi            # failed, with the reason" to lines
+    add "    call humble_box" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_write_file(text, path) -> outcome truth (never crashes)." to lines
+    add "humble_write_file:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $48, %rsp" to lines
+    add "    movq %rdi, (%rsp)          # text" to lines
+    add "    leaq 8(%rsi), %rdi" to lines
+    add "    leaq .Lmode_write(%rip), %rsi" to lines
+    add "    call fopen" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lwrite_failed" to lines
+    add "    movq %rax, 8(%rsp)         # file" to lines
+    add "    movq (%rsp), %rax" to lines
+    add "    leaq 8(%rax), %rdi" to lines
+    add "    movq $1, %rsi" to lines
+    add "    movq (%rax), %rdx" to lines
+    add "    movq 8(%rsp), %rcx" to lines
+    add "    call fwrite" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    cmpq (%rcx), %rax" to lines
+    add "    jne .Lwrite_failed_close" to lines
+    add "    movq 8(%rsp), %rdi" to lines
+    add "    call fclose" to lines
+    add "    testl %eax, %eax" to lines
+    add "    jne .Lwrite_failed" to lines
+    add "    movq $1, %rsi              # worked: yes" to lines
+    add "    movq $1, %rdi" to lines
+    add "    call humble_box" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add ".Lwrite_failed_close:" to lines
+    add "    movq 8(%rsp), %rdi" to lines
+    add "    call fclose" to lines
+    add ".Lwrite_failed:" to lines
+    add "    call humble_file_reason" to lines
+    add "    movq %rax, %rsi" to lines
+    add "    xorl %edi, %edi" to lines
+    add "    call humble_box" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add ".Lno_memory:" to lines
+    add "    leaq .Lmsg_no_memory(%rip), %rdi" to lines
+    add "    call humble_fail" to lines
+    add "" to lines
+    add "    .section .rodata" to lines
+    add ".Lfmt_line:   .asciz \"%s\\n\"" to lines
+    add ".Lfmt_number: .asciz \"%ld\\n\"" to lines
+    add ".Lfmt_plain_number: .asciz \"%ld\"" to lines
+    add ".Lfmt_text:   .asciz \"%.*s\\n\"" to lines
+    add ".Lword_yes:   .asciz \"yes\"" to lines
+    add ".Lword_no:    .asciz \"no\"" to lines
+    add ".Lmsg_divide_by_zero: .asciz \"Stopped: tried to divide by zero.\"" to lines
+    add ".Lmsg_overflow: .asciz \"Stopped: a number grew too big to hold safely.\"" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_part_12:
+    changeable lines be an empty list of text
+    add ".Lmsg_no_memory: .asciz \"Stopped: out of memory.\"" to lines
+    add ".Lfmt_item:   .asciz \"Stopped: there is no item %ld in that list: it has %ld item(s), counting from 1.\\n\"" to lines
+    add ".Lfmt_letter: .asciz \"Stopped: there is no letter %ld in that text: it has %ld letter(s), counting from 1.\\n\"" to lines
+    add ".Lmsg_split_empty: .asciz \"Stopped: splitting by empty text makes no sense.\"" to lines
+    add ".Lmsg_replace_empty: .asciz \"Stopped: replacing empty text makes no sense.\"" to lines
+    add ".Lmode_read:  .asciz \"rb\"" to lines
+    add ".Lmode_write: .asciz \"wb\"" to lines
+    for each line in lines:
+        say line
+    done
+done
+
+to say_runtime_lines:
+    say_runtime_part_1()
+    say_runtime_part_2()
+    say_runtime_part_3()
+    say_runtime_part_4()
+    say_runtime_part_5()
+    say_runtime_part_6()
+    say_runtime_part_7()
+    say_runtime_part_8()
+    say_runtime_part_9()
+    say_runtime_part_10()
+    say_runtime_part_11()
+    say_runtime_part_12()
+done

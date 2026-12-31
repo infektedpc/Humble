@@ -106,17 +106,24 @@ comments say what the Humble lines meant.
 - [SPEC.md](SPEC.md) — specification, Rust and Rattle mapping
   tables, honest gaps and the self-hosting roadmap.
 
-## Stage 1 has started
+## Stage 1 is complete, and stage 2 proves it
 
-The compiler is being rewritten in Humble itself, like Tok. Two
-pieces are done, sharing [selfhost/tokens.hum](selfhost/tokens.hum):
+The compiler has been rewritten in Humble itself, like Tok.
 [selfhost/lexer.hum](selfhost/lexer.hum) prints a `.hum` file's
-tokens, and [selfhost/parser.hum](selfhost/parser.hum) builds its
-syntax tree and prints it indented. Both are written in Humble and
-compiled by the bootstrap compiler. The parser reads every example,
-the 100-program corpus, and its own source. It checks the shape of a
-program; kinds, ownership and contracts are still stage 0's job until
-the assembly writer joins it:
+tokens, [selfhost/parser.hum](selfhost/parser.hum) builds its syntax
+tree and prints it indented (the parsing itself is the shared
+[selfhost/syntax.hum](selfhost/syntax.hum) module), and
+[selfhost/compiler.hum](selfhost/compiler.hum) is the assembly
+writer: it checks kinds, ownership and contracts, follows `use`
+files, and prints x86-64 assembly in stage 0's shape, run-time
+helpers included ([selfhost/runtime.hum](selfhost/runtime.hum)).
+The stage 1 compiler compiles every example and all 100 corpus
+programs to the exact expected output. Stage 2 is the proof: stage 1
+compiles `compiler.hum`, and the resulting compiler compiles
+`compiler.hum` again to byte-identical assembly — the
+Humble-written compiler compiles itself. (Its comments differ
+slightly from stage 0's, so the fixpoint is stage 1 against
+itself, not against the bootstrap.)
 
 ```sh
 ./humble run selfhost/lexer.hum -- examples/hello.hum
@@ -130,6 +137,9 @@ the assembly writer joins it:
 #   main (line 2)
 #     say (line 3)
 #       text "Hello, world!" (line 3)
+./humble build selfhost/compiler.hum -o humble1
+./humble1 examples/hello.hum > hello.s && cc hello.s -o hello && ./hello
+# Hello, world!
 ```
 
 ## Safety, in plain English
@@ -151,8 +161,10 @@ by zero (checked in the emitted assembly), and numbers growing too big
 This is a growing core, not a finished language. Not yet: asking the
 user for input, generics, abilities (traits), a full borrow checker
 with lifetimes, dependent types or proof-carrying contracts, and
-targets other than x86-64 Linux. The stage 1 compiler is a lexer
-and parser so far; its assembly writer is next.
+targets other than x86-64 Linux. The stage 1 compiler checks less
+than stage 0 in places (contracts are checked at run time rather
+than proved, and some kind mistakes stage 0 names plainly are only
+caught later); stage 0 remains the reference for error messages.
 Joined text, lists, records and maybe/outcome boxes are not freed
 yet, lists and records are shared when named or lent (changing
 through one name is seen through the others), and text work counts

@@ -13,11 +13,16 @@ Nothing below claims to exist before it does.
 - Stage 1 continued: parser written in Humble, sharing
   `selfhost/tokens.hum` with the lexer; parses every example,
   the corpus, and its own source.
+- Stage 1 complete: assembly writer in Humble
+  (`selfhost/compiler.hum`); compiles every example and all 100
+  corpus programs to the exact expected output.
+- Stage 2: self-compile fixpoint proven — stage 1 compiles itself
+  to byte-identical assembly.
 
 ## Next
 
-1. Stage 1 continued: assembly writer in Humble, then the
-   stage-2 self-compile proof.
+1. Grow stage 1 toward stage 0's plainest error messages and
+   contract proving, now that it compiles itself.
 2. Asking the user for input (arguments and files work today).
 3. Freeing joined text, lists, records and boxes; ownership-aware
    cleanup instead of the current documented leak.

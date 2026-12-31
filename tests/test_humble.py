@@ -3,6 +3,7 @@
 Run from the humble/ directory:  python3 -m unittest discover tests
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -1036,8 +1037,10 @@ class StageOneTests(unittest.TestCase):
                                  target + ": " + result.stdout)
                 self.assertTrue(result.stdout.startswith("program\n"),
                                 target)
-            # The parser parsing itself: a real tree, not a stub.
-            result = subprocess.run([exe_path, os.path.abspath(parser)],
+            # The parser parsing its own syntax module: a real
+            # tree, not a stub.
+            syntax = os.path.join(root, "selfhost", "syntax.hum")
+            result = subprocess.run([exe_path, os.path.abspath(syntax)],
                                     capture_output=True, text=True,
                                     timeout=10)
             self.assertIn("  task parse_program", result.stdout)
@@ -1124,6 +1127,122 @@ class StageOneTests(unittest.TestCase):
                     code, out, _ = self.run_parser(target)
                     self.assertEqual(code, 1, out)
                     self.assertTrue(out.startswith("problem: "), out)
+
+
+class StageOneCodegenTests(unittest.TestCase):
+    """The assembly writer in Humble, and the stage 2 proof."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        root = os.path.join(os.path.dirname(__file__), "..")
+        compiler = os.path.join(root, "selfhost", "compiler.hum")
+        with open(compiler, encoding="utf-8") as f:
+            asm = humble.compile_source(
+                f.read(), base_dir=os.path.dirname(compiler))
+        cls.stage1 = cls.build(asm, "stage1")
+
+    @classmethod
+    def build(cls, asm, name):
+        asm_path = os.path.join(cls.tmp.name, name + ".s")
+        exe_path = os.path.join(cls.tmp.name, name)
+        with open(asm_path, "w", encoding="utf-8") as f:
+            f.write(asm)
+        build = subprocess.run(["cc", asm_path, "-o", exe_path],
+                               capture_output=True, text=True)
+        if build.returncode != 0:
+            raise AssertionError("assembler refused:\n" + build.stderr)
+        return exe_path
+
+    def compile_with(self, compiler, target):
+        result = subprocess.run([compiler, os.path.abspath(target)],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, target + ": " + result.stdout)
+        return result.stdout
+
+    def run_compiled(self, compiler, target, args=()):
+        asm = self.compile_with(compiler, target)
+        with tempfile.TemporaryDirectory() as tmp:
+            asm_path = os.path.join(tmp, "program.s")
+            exe_path = os.path.join(tmp, "program")
+            with open(asm_path, "w", encoding="utf-8") as f:
+                f.write(asm)
+            build = subprocess.run(["cc", asm_path, "-o", exe_path],
+                                   capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            result = subprocess.run([exe_path] + list(args),
+                                    capture_output=True, text=True,
+                                    timeout=10, cwd=tmp)
+            return result.returncode, result.stdout
+
+    def test_stage1_compiles_every_example_and_corpus_program(self):
+        root = os.path.join(os.path.dirname(__file__), "..")
+        checked = 0
+        for folder in ("examples", os.path.join("corpus", "humble100")):
+            with open(os.path.join(root, folder, "manifest.json"),
+                      encoding="utf-8") as f:
+                manifest = json.load(f)
+            for entry in manifest:
+                if entry.get("module_only"):
+                    continue
+                with self.subTest(program=entry["file"]):
+                    code, out = self.run_compiled(
+                        self.stage1,
+                        os.path.join(root, folder, entry["file"]),
+                        entry.get("args", []))
+                    with open(os.path.join(root, folder,
+                                           entry["expected"]),
+                              encoding="utf-8") as f:
+                        expected = f.read()
+                    self.assertEqual((code, out), (0, expected))
+                    checked += 1
+        lanterns = os.path.join(root, "corpus", "angel-fresh",
+                                "humble-fresh", "lanterns.hum")
+        code, out = self.run_compiled(self.stage1, lanterns)
+        with open(lanterns.replace(".hum", ".expected.txt"),
+                  encoding="utf-8") as f:
+            self.assertEqual((code, out), (0, f.read()))
+        self.assertEqual(checked, 135)
+
+    def test_stage2_self_compile_fixpoint(self):
+        # Stage 1 compiles compiler.hum; the result (stage 2)
+        # compiles compiler.hum again. The two assemblies must be
+        # byte-identical: the compiler written in Humble compiles
+        # itself to the same compiler.
+        root = os.path.join(os.path.dirname(__file__), "..")
+        compiler = os.path.join(root, "selfhost", "compiler.hum")
+        first = self.compile_with(self.stage1, compiler)
+        stage2 = self.build(first, "stage2")
+        second = self.compile_with(stage2, compiler)
+        self.assertEqual(first, second)
+        code, out = self.run_compiled(
+            stage2, os.path.join(root, "examples", "greet.hum"))
+        self.assertEqual((code, out), (0, "Hello, Joel\nHello, Joel\n"))
+
+    def test_stage1_problems_are_plain_and_emit_no_assembly(self):
+        bad_programs = {
+            "module only": "to greet a person:\n give back person\ndone\n",
+            "unknown name": "main:\n say mystery\ndone\n",
+            "unknown task": "main:\n say mystery()\ndone\n",
+            "use after give": (
+                "to take a thing:\n give back thing\ndone\n"
+                "main:\n let name be \"Joel\"\n"
+                " say take(give name)\n say name\ndone\n"),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, source in bad_programs.items():
+                with self.subTest(name=name):
+                    target = os.path.join(tmp, "bad.hum")
+                    with open(target, "w", encoding="utf-8") as f:
+                        f.write(source)
+                    result = subprocess.run(
+                        [self.stage1, target], capture_output=True,
+                        text=True, timeout=10)
+                    self.assertEqual(result.returncode, 1, result.stdout)
+                    self.assertTrue(result.stdout.startswith("problem: "),
+                                    result.stdout)
+                    self.assertNotIn(".text", result.stdout)
 
 
 if __name__ == "__main__":

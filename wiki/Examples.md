@@ -9,7 +9,7 @@ lists, todo list, word count, searching, sorting, choices,
 maybe/outcome, contracts, safe divide, ownership, records,
 people, bank account, files, arguments, modules, temperature,
 guessing game, palindrome, multiplication table, and a pointer
-to the stage-1 lexer and parser written in Humble itself.
+to the stage-1 compiler written in Humble itself.
 
 ```sh
 ./humble run examples/primes.hum

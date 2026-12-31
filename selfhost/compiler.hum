@@ -1,0 +1,1672 @@
+# The Humble compiler, stage 1, third piece: the assembly writer,
+# written in Humble itself and compiled by the stage 0 bootstrap
+# compiler. It reads a .hum file, checks it, and prints x86-64
+# assembly in the same shape stage 0 makes: each task a labelled
+# block, comments saying what the lines meant, then the hand
+# written run-time helpers from runtime.hum, then the text data.
+# Assemble the output with cc to get a program.
+#
+#   compiler program.hum > program.s
+#   cc program.s -o program
+#
+# Syntax comes from syntax.hum, shared with parser.hum. Kinds are
+# worked out the way stage 0 works them out: notes where the
+# writer gave them, otherwise from how values are used, over a
+# few passes so tasks can call each other in any order. Contracts
+# are checked pos run time here (stage 0 also proves the simple
+# ones early; the behaviour when one breaks is the same).
+# Ownership is checked: a value given away cannot be used again.
+# A problem is reported plainly as "problem: ..." with exit code
+# 1, and no partial assembly is printed.
+
+use "syntax.hum"
+use "runtime.hum"
+
+record Symbol:
+    name is text
+    kind is text
+    slot is a number
+    mutable is truth
+    moved is truth
+done
+
+record Param:
+    name is text
+    kind is text
+    mutable is truth
+done
+
+record TaskInfo:
+    name is text
+    params is a list of Param
+    body is a list of Node
+    return_kind is text
+    is_main is truth
+    line is a number
+done
+
+record CompilerState:
+    out is a list of text
+    literals is a list of text
+    messages is a list of text
+    label_counter is a number
+    next_slot is a number
+    problem is text
+    choices is a list of ChoiceDecl
+    records is a list of RecordDecl
+    record_kinds is a list of text
+    tasks is a list of TaskInfo
+    seen_files is a list of text
+    current_task is text
+done
+
+to compiler_fail a changeable state as CompilerState and a line_number and a message:
+    if state's problem is empty:
+        set state's problem to "line " + text of line_number + ": " + message
+    done
+done
+
+to emit a changeable state as CompilerState and a line:
+    changeable out be state's out
+    add line to out
+done
+
+to new_label a changeable state as CompilerState and a hint:
+    set state's label_counter to state's label_counter + 1
+    give back ".L" + hint + "_" + text of state's label_counter
+done
+
+to literal_label a changeable state as CompilerState and a text_value:
+    changeable index be 1
+    repeat while index is at most how many in state's literals:
+        if item index in state's literals is text_value:
+            give back ".Ltext_" + text of (index - 1)
+        done
+        set index to index + 1
+    done
+    changeable literals be state's literals
+    add text_value to literals
+    give back ".Ltext_" + text of (how many in state's literals - 1)
+done
+
+to slot_text a slot:
+    give back text of (0 - (slot + 1) * 8) + "(%rbp)"
+done
+
+# --- small text helpers -------------------------------------------
+
+to after_prefix a word and a prefix:
+    if word starts with prefix:
+        give back letters (length of prefix + 1) to length of word of word
+    done
+    give back ""
+done
+
+to before_space a word:
+    changeable index be 1
+    repeat while index is at most length of word:
+        if letter index of word is " ":
+            give back letters 1 to (index - 1) of word
+        done
+        set index to index + 1
+    done
+    give back word
+done
+
+to dir_of a path:
+    changeable last be 0
+    changeable index be 1
+    repeat while index is at most length of path:
+        if letter index of path is "/":
+            set last to index
+        done
+        set index to index + 1
+    done
+    if last is 0:
+        give back ""
+    done
+    give back letters 1 to last of path
+done
+
+to unescape_text a raw:
+    changeable out be ""
+    changeable index be 1
+    repeat while index is at most length of raw:
+        let ch be letter index of raw
+        if ch is "\\" and index is less than length of raw:
+            let next_ch be letter (index + 1) of raw
+            if next_ch is "n":
+                set out to out + "\n"
+            otherwise if next_ch is "t":
+                set out to out + "\t"
+            otherwise if next_ch is "r":
+                set out to out + "\r"
+            otherwise:
+                set out to out + next_ch
+            done
+            set index to index + 2
+        otherwise:
+            set out to out + ch
+            set index to index + 1
+        done
+    done
+    give back out
+done
+
+to gas_escape a text_value:
+    changeable out be ""
+    changeable index be 1
+    repeat while index is at most length of text_value:
+        let ch be letter index of text_value
+        if ch is "\"":
+            set out to out + "\\\""
+        otherwise if ch is "\\":
+            set out to out + "\\\\"
+        otherwise if ch is "\n":
+            set out to out + "\\n"
+        otherwise if ch is "\t":
+            set out to out + "\\t"
+        otherwise if ch is "\r":
+            set out to out + "\\r"
+        otherwise:
+            set out to out + ch
+        done
+        set index to index + 1
+    done
+    give back out
+done
+
+# --- kinds ----------------------------------------------------------
+
+to normalize_kind a state as CompilerState and a kind:
+    if kind is empty:
+        give back ""
+    done
+    if kind starts with "list of ":
+        give back "list of " + normalize_kind(state, after_prefix(kind, "list of "))
+    done
+    if kind starts with "maybe ":
+        give back "maybe " + normalize_kind(state, after_prefix(kind, "maybe "))
+    done
+    if kind starts with "outcome ":
+        give back "outcome " + normalize_kind(state, after_prefix(kind, "outcome "))
+    done
+    if record_named(state's records, kind):
+        give back "record " + kind
+    done
+    if choice_named(state's choices, kind):
+        give back "choice " + kind
+    done
+    give back kind
+done
+
+to elem_kind a kind:
+    give back after_prefix(kind, "list of ")
+done
+
+to inner_kind a kind:
+    if kind starts with "maybe ":
+        give back after_prefix(kind, "maybe ")
+    done
+    if kind starts with "outcome ":
+        give back after_prefix(kind, "outcome ")
+    done
+    give back ""
+done
+
+to record_fields a state as CompilerState and a name:
+    for each decl in state's records:
+        if decl's name is name:
+            give back decl's fields
+        done
+    done
+    changeable none be an empty list of text
+    give back none
+done
+
+to field_kind a state as CompilerState and a record_name and a field:
+    changeable index be 1
+    repeat while index is at most how many in state's records:
+        let decl be item index in state's records
+        if decl's name is record_name:
+            changeable kinds be split item index in state's record_kinds by "|"
+            changeable pos be 1
+            repeat while pos is at most how many in decl's fields:
+                if item pos in decl's fields is field:
+                    give back normalize_kind(state, item pos in kinds)
+                done
+                set pos to pos + 1
+            done
+        done
+        set index to index + 1
+    done
+    give back ""
+done
+
+to field_offset a state as CompilerState and a record_name and a field:
+    let fields be record_fields(state, record_name)
+    changeable index be 1
+    repeat while index is at most how many in fields:
+        if item index in fields is field:
+            give back (index - 1) * 8
+        done
+        set index to index + 1
+    done
+    give back 0 - 1
+done
+
+to choice_cases a state as CompilerState and a name:
+    for each decl in state's choices:
+        if decl's name is name:
+            give back decl's cases
+        done
+    done
+    changeable none be an empty list of text
+    give back none
+done
+
+to task_named a state as CompilerState and a name:
+    for each task in state's tasks:
+        if task's name is name:
+            give back yes
+        done
+    done
+    give back no
+done
+
+to find_task a state as CompilerState and a name:
+    for each task in state's tasks:
+        if task's name is name:
+            give back task
+        done
+    done
+    changeable params be an empty list of Param
+    changeable body be an empty list of Node
+    give back a TaskInfo with name "" and params params and body body and return_kind "" and is_main no and line 0
+done
+
+to lookup a env as list of Symbol and a name:
+    changeable index be how many in env
+    repeat while index is at least 1:
+        let symbol be item index in env
+        if symbol's name is name:
+            give back symbol
+        done
+        set index to index - 1
+    done
+    give back a Symbol with name "" and kind "" and slot 0 - 1 and mutable no and moved no
+done
+
+to copy_env a env as list of Symbol:
+    changeable out be an empty list of Symbol
+    for each symbol in env:
+        add symbol to out
+    done
+    give back out
+done
+
+to child a node as Node and a index:
+    if index is at least 1 and index is at most how many in node's children:
+        give back item index in node's children
+    done
+    give back make_node("none", "", node's line)
+done
+
+# --- working out kinds ----------------------------------------------
+# expr_kind answers what kind of value an expression makes, and
+# along the way teaches parameter kinds from call arguments, the
+# way stage 0's lenient inference does. An empty answer means
+# "not known yet"; passes repeat until nothing new is learned.
+
+to constrain_param a changeable state as CompilerState and a task_name and a index and a kind:
+    if kind is empty or kind is "nothing-value" or kind is "outcome-value":
+        give back
+    done
+    let task be find_task(state, task_name)
+    if index is at least 1 and index is at most how many in task's params:
+        changeable param be item index in task's params
+        if param's kind is empty:
+            set param's kind to kind
+        done
+    done
+done
+
+to expr_kind a changeable state as CompilerState and a env as list of Symbol and a node as Node:
+    let kind be node's kind
+    if kind is "number":
+        give back "number"
+    done
+    if kind is "text":
+        give back "text"
+    done
+    if kind is "truth":
+        give back "truth"
+    done
+    if kind is "name" or kind is "lend" or kind is "give":
+        give back the kind of lookup(env, node's value)
+    done
+    if kind is "result":
+        give back the kind of lookup(env, "result")
+    done
+    if kind is "negate" or kind is "length" or kind is "how-many":
+        let inner be expr_kind(state, env, child(node, 1))
+        give back "number"
+    done
+    if kind is "is-empty" or kind is "is-some" or kind is "is-worked" or kind is "not":
+        let inner be expr_kind(state, env, child(node, 1))
+        give back "truth"
+    done
+    if kind is "and" or kind is "or" or kind is "compare" or kind is "starts-with" or kind is "contains":
+        let left be expr_kind(state, env, child(node, 1))
+        let right be expr_kind(state, env, child(node, 2))
+        give back "truth"
+    done
+    if kind is "binary":
+        let left be expr_kind(state, env, child(node, 1))
+        let right be expr_kind(state, env, child(node, 2))
+        if node's value is "+":
+            if left is not empty:
+                give back left
+            done
+            give back right
+        done
+        give back "number"
+    done
+    if kind is "list":
+        if how many in node's children is 0:
+            give back "list of text"
+        done
+        give back "list of " + expr_kind(state, env, child(node, 1))
+    done
+    if kind is "empty-list":
+        give back "list of " + normalize_kind(state, node's value)
+    done
+    if kind is "arguments":
+        give back "list of text"
+    done
+    if kind is "first" or kind is "last" or kind is "item":
+        changeable list_node be child(node, 1)
+        if kind is "item":
+            set list_node to child(node, 2)
+            let index_kind be expr_kind(state, env, child(node, 1))
+        done
+        give back elem_kind(expr_kind(state, env, list_node))
+    done
+    if kind is "letter" or kind is "last-letter" or kind is "slice" or kind is "join" or kind is "upper-case" or kind is "lower-case" or kind is "trim" or kind is "replace" or kind is "text-of":
+        changeable index be 1
+        repeat while index is at most how many in node's children:
+            let inner be expr_kind(state, env, child(node, index))
+            set index to index + 1
+        done
+        give back "text"
+    done
+    if kind is "split":
+        let inner be expr_kind(state, env, child(node, 1))
+        let sep be expr_kind(state, env, child(node, 2))
+        give back "list of text"
+    done
+    if kind is "some":
+        give back "maybe " + expr_kind(state, env, child(node, 1))
+    done
+    if kind is "worked":
+        give back "outcome " + expr_kind(state, env, child(node, 1))
+    done
+    if kind is "nothing":
+        give back "nothing-value"
+    done
+    if kind is "failed":
+        let inner be expr_kind(state, env, child(node, 1))
+        give back "outcome-value"
+    done
+    if kind is "choice-value":
+        let parts be split node's value by "."
+        give back "choice " + item 1 in parts
+    done
+    if kind is "record-make":
+        changeable index be 1
+        repeat while index is at most how many in node's children:
+            let field_node be child(node, index)
+            let inner be expr_kind(state, env, child(field_node, 1))
+            set index to index + 1
+        done
+        give back "record " + node's value
+    done
+    if kind is "field-access":
+        let owner_kind be expr_kind(state, env, child(node, 1))
+        if owner_kind starts with "record ":
+            give back field_kind(state, after_prefix(owner_kind, "record "), node's value)
+        done
+        changeable found be ""
+        for each decl in state's records:
+            if decl's fields contains node's value:
+                if found is empty:
+                    set found to field_kind(state, decl's name, node's value)
+                otherwise:
+                    set found to "?"
+                done
+            done
+        done
+        if found is "?":
+            give back ""
+        done
+        give back found
+    done
+    if kind is "read-file":
+        let inner be expr_kind(state, env, child(node, 1))
+        give back "outcome text"
+    done
+    if kind is "write-file":
+        let inner be expr_kind(state, env, child(node, 1))
+        let path_kind be expr_kind(state, env, child(node, 2))
+        give back "outcome truth"
+    done
+    if kind is "call":
+        changeable index be 1
+        repeat while index is at most how many in node's children:
+            let arg_kind be expr_kind(state, env, child(node, index))
+            constrain_param(state, node's value, index, arg_kind)
+            set index to index + 1
+        done
+        give back the return_kind of find_task(state, node's value)
+    done
+    give back ""
+done
+
+to merge_return a old and a new_kind:
+    if old is empty:
+        give back new_kind
+    done
+    if new_kind is empty or new_kind is old:
+        give back old
+    done
+    if old is "nothing-value" and new_kind starts with "maybe ":
+        give back new_kind
+    done
+    if new_kind is "nothing-value" and old starts with "maybe ":
+        give back old
+    done
+    if old is "outcome-value" and new_kind starts with "outcome ":
+        give back new_kind
+    done
+    if new_kind is "outcome-value" and old starts with "outcome ":
+        give back old
+    done
+    give back old
+done
+
+to shown_name a shown:
+    changeable rest be shown
+    if rest starts with "changeable ":
+        set rest to after_prefix(rest, "changeable ")
+    done
+    give back before_space(rest)
+done
+
+to shown_kind a state as CompilerState and a shown:
+    changeable rest be shown
+    if rest starts with "changeable ":
+        set rest to after_prefix(rest, "changeable ")
+    done
+    changeable name be before_space(rest)
+    changeable tail be after_prefix(rest, name)
+    if tail starts with " as ":
+        give back normalize_kind(state, after_prefix(tail, " as "))
+    done
+    give back ""
+done
+
+to infer_block a changeable state as CompilerState and a env as list of Symbol and a stmts as list of Node:
+    changeable found be ""
+    for each stmt in stmts:
+        set found to merge_return(found, infer_stmt(state, env, stmt))
+    done
+    give back found
+done
+
+to infer_stmt a changeable state as CompilerState and a env as list of Symbol and a stmt as Node:
+    let kind be stmt's kind
+    if kind is "let" or kind is "changeable":
+        changeable value_kind be expr_kind(state, env, child(stmt, 1))
+        changeable note be shown_kind(state, stmt's value)
+        if note is not empty:
+            set value_kind to note
+        done
+        changeable env_ref be env
+        add a Symbol with name shown_name(stmt's value) and kind value_kind and slot 0 - 1 and mutable kind is "changeable" and moved no to env_ref
+        give back ""
+    done
+    if kind is "give-back":
+        if how many in stmt's children is 0:
+            give back ""
+        done
+        give back expr_kind(state, env, child(stmt, 1))
+    done
+    if kind is "if":
+        let cond_kind be expr_kind(state, env, child(stmt, 1))
+        changeable found be infer_block(state, copy_env(env), the children of child(stmt, 2))
+        if how many in stmt's children is at least 3:
+            set found to merge_return(found, infer_block(state, copy_env(env), the children of child(stmt, 3)))
+        done
+        give back found
+    done
+    if kind is "repeat-while":
+        let cond_kind be expr_kind(state, env, child(stmt, 1))
+        give back infer_block(state, copy_env(env), stmt_body(stmt, 2))
+    done
+    if kind is "repeat-times":
+        let count_kind be expr_kind(state, env, child(stmt, 1))
+        changeable inner be copy_env(env)
+        if stmt's value is not empty:
+            add a Symbol with name stmt's value and kind "number" and slot 0 - 1 and mutable no and moved no to inner
+        done
+        give back infer_block(state, inner, stmt_body(stmt, 2))
+    done
+    if kind is "repeat-with":
+        let start_kind be expr_kind(state, env, child(stmt, 1))
+        let finish_kind be expr_kind(state, env, child(stmt, 2))
+        changeable inner be copy_env(env)
+        add a Symbol with name stmt's value and kind "number" and slot 0 - 1 and mutable no and moved no to inner
+        give back infer_block(state, inner, stmt_body(stmt, 3))
+    done
+    if kind is "for-each":
+        let list_kind be expr_kind(state, env, child(stmt, 1))
+        changeable inner be copy_env(env)
+        add a Symbol with name stmt's value and kind elem_kind(list_kind) and slot 0 - 1 and mutable no and moved no to inner
+        give back infer_block(state, inner, stmt_body(stmt, 2))
+    done
+    if kind is "when":
+        let subject_kind be expr_kind(state, env, child(stmt, 1))
+        changeable found be ""
+        changeable index be 2
+        repeat while index is at most how many in stmt's children:
+            let case_node be child(stmt, index)
+            changeable inner be copy_env(env)
+            let binding be when_binding(case_node's value)
+            if binding is not empty:
+                changeable binding_kind be inner_kind(subject_kind)
+                if case_node's value starts with "failed":
+                    set binding_kind to "text"
+                done
+                add a Symbol with name binding and kind binding_kind and slot 0 - 1 and mutable no and moved no to inner
+            done
+            set found to merge_return(found, infer_block(state, inner, case_node's children))
+            set index to index + 1
+        done
+        give back found
+    done
+    if kind is "needs" or kind is "promises" or kind is "say" or kind is "do" or kind is "set" or kind is "set-field" or kind is "add":
+        let inner be expr_kind(state, env, child(stmt, 1))
+        give back ""
+    done
+    give back ""
+done
+
+to stmt_body a stmt as Node and a first:
+    changeable body be an empty list of Node
+    changeable index be first
+    repeat while index is at most how many in stmt's children:
+        add child(stmt, index) to body
+        set index to index + 1
+    done
+    give back body
+done
+
+to when_binding a shown:
+    let parts be split shown by " "
+    if how many in parts is 2:
+        give back item 2 in parts
+    done
+    give back ""
+done
+
+to when_case_name a shown:
+    if shown contains ".":
+        let parts be split shown by "."
+        give back item 2 in parts
+    done
+    give back before_space(shown)
+done
+
+to infer_all a changeable state as CompilerState:
+    repeat 8 times:
+        for each task in state's tasks:
+            changeable env be an empty list of Symbol
+            add a Symbol with name "result" and kind task's return_kind and slot 0 and mutable no and moved no to env
+            for each param in task's params:
+                add a Symbol with name param's name and kind param's kind and slot 0 - 1 and mutable param's mutable and moved no to env
+            done
+            changeable found be infer_block(state, env, task's body)
+            if task's return_kind is empty and found is not empty:
+                changeable task_ref be task
+                set task_ref's return_kind to found
+            done
+        done
+    done
+    for each task in state's tasks:
+        for each param in task's params:
+            if param's kind is empty:
+                changeable param_ref be param
+                set param_ref's kind to "number"
+            done
+        done
+        if task's return_kind is empty:
+            changeable task_ref be task
+            if task's is_main:
+                set task_ref's return_kind to "number"
+            otherwise:
+                set task_ref's return_kind to "nothing"
+            done
+        done
+    done
+done
+
+# --- gathering a program and the files it uses ----------------------
+
+to collect_file a changeable state as CompilerState and a path and a is_root:
+    if state's seen_files contains path:
+        give back
+    done
+    changeable seen be state's seen_files
+    add path to seen
+    let contents be read the file path
+    when contents is:
+        worked source:
+            let parsed be parse_source(source)
+            if parsed's problem is not empty:
+                compiler_fail(state, 1, path + ": " + parsed's problem)
+                give back
+            done
+            collect_nodes(state, parsed's program, dir_of(path), is_root)
+        failed problem:
+            compiler_fail(state, 1, "I cannot read " + path + ": " + problem)
+    done
+done
+
+to collect_nodes a changeable state as CompilerState and a program as Node and a dir and a is_root:
+    for each node in program's children:
+        if node's kind is "use":
+            let rel be letters 2 to (length of node's value - 1) of node's value
+            collect_file(state, dir + rel, no)
+        done
+    done
+    for each node in program's children:
+        if node's kind is "choice":
+            if choice_named(state's choices, node's value) or record_named(state's records, node's value):
+                compiler_fail(state, node's line, "'" + node's value + "' is already declared, so it cannot be declared again.")
+            done
+            changeable cases be an empty list of text
+            for each case_node in node's children:
+                add case_node's value to cases
+            done
+            changeable choices be state's choices
+            add a ChoiceDecl with name node's value and cases cases to choices
+        otherwise if node's kind is "record":
+            if choice_named(state's choices, node's value) or record_named(state's records, node's value):
+                compiler_fail(state, node's line, "'" + node's value + "' is already declared, so it cannot be declared again.")
+            done
+            changeable fields be an empty list of text
+            changeable kinds be ""
+            for each field_node in node's children:
+                let shown be field_node's value
+                add before_space(shown) to fields
+                changeable kind_text be after_prefix(shown, before_space(shown) + " is ")
+                if kinds is not empty:
+                    set kinds to kinds + "|"
+                done
+                set kinds to kinds + kind_text
+            done
+            changeable records be state's records
+            add a RecordDecl with name node's value and fields fields to records
+            changeable record_kinds be state's record_kinds
+            add kinds to record_kinds
+        otherwise if node's kind is "task" or node's kind is "main":
+            changeable name be node's value
+            if node's kind is "main":
+                set name to "main"
+                if is_root is no:
+                    compiler_fail(state, node's line, "A used file cannot have its own 'main:' part.")
+                done
+            done
+            if task_named(state, name):
+                compiler_fail(state, node's line, "There are already instructions called '" + name + "', so they cannot be declared again.")
+            done
+            changeable params be an empty list of Param
+            changeable body be an empty list of Node
+            for each part in node's children:
+                if part's kind is "param":
+                    add a Param with name shown_name(part's value) and kind shown_kind(state, part's value) and mutable part's value starts with "changeable " to params
+                otherwise:
+                    add part to body
+                done
+            done
+            changeable tasks be state's tasks
+            add a TaskInfo with name name and params params and body body and return_kind "" and is_main node's kind is "main" and line node's line to tasks
+        done
+    done
+done
+
+# --- making assembly --------------------------------------------------
+# Every expression leaves its value in %rax, exactly as stage 0
+# does. Named values live in stack slots below %rbp.
+
+to gen_expr a changeable state as CompilerState and a env as list of Symbol and a node as Node:
+    let kind be node's kind
+    if kind is "number":
+        emit(state, "    movq $" + node's value + ", %rax")
+        give back
+    done
+    if kind is "text":
+        let raw be letters 2 to (length of node's value - 1) of node's value
+        emit(state, "    leaq " + literal_label(state, unescape_text(raw)) + "(%rip), %rax")
+        give back
+    done
+    if kind is "truth":
+        if node's value is "yes":
+            emit(state, "    movq $1, %rax")
+        otherwise:
+            emit(state, "    movq $0, %rax")
+        done
+        give back
+    done
+    if kind is "name" or kind is "lend" or kind is "give" or kind is "result":
+        changeable name be node's value
+        if kind is "result":
+            set name to "result"
+        done
+        changeable symbol be lookup(env, name)
+        if symbol's name is empty:
+            compiler_fail(state, node's line, "I do not know any value called '" + name + "' here.")
+            emit(state, "    movq $0, %rax")
+            give back
+        done
+        if symbol's moved:
+            compiler_fail(state, node's line, "'" + name + "' was already given away, so it cannot be used again.")
+        done
+        changeable note be ""
+        if kind is "give":
+            set note to "  # given away (moved)"
+            set symbol's moved to yes
+        otherwise if kind is "lend":
+            set note to "  # lent (borrowed)"
+        done
+        emit(state, "    movq " + slot_text(symbol's slot) + ", %rax" + note)
+        give back
+    done
+    if kind is "negate":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movabsq $-9223372036854775808, %rcx")
+        emit(state, "    cmpq %rcx, %rax")
+        emit(state, "    je humble_fail_overflow")
+        emit(state, "    negq %rax")
+        give back
+    done
+    if kind is "length" or kind is "how-many":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq (%rax), %rax  # the count lives in the first 8 bytes")
+        give back
+    done
+    if kind is "is-empty":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    cmpq $0, (%rax)")
+        if node's value is "not empty":
+            emit(state, "    setne %al")
+        otherwise:
+            emit(state, "    sete %al")
+        done
+        emit(state, "    movzbq %al, %rax")
+        give back
+    done
+    if kind is "is-some" or kind is "is-worked":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq (%rax), %rax  # the tag")
+        if node's value is "nothing" or node's value is "failed":
+            emit(state, "    xorq $1, %rax")
+        done
+        give back
+    done
+    if kind is "starts-with" or kind is "contains":
+        gen_pair(state, env, node)
+        changeable helper be "humble_contains"
+        if kind is "starts-with":
+            set helper to "humble_starts_with"
+        otherwise if expr_kind(state, env, child(node, 1)) starts with "list of ":
+            if elem_kind(expr_kind(state, env, child(node, 1))) is "text":
+                set helper to "humble_list_contains_text"
+            otherwise:
+                set helper to "humble_list_contains_value"
+            done
+        done
+        emit(state, "    call " + helper)
+        give back
+    done
+    if kind is "and" or kind is "or":
+        let done_label be new_label(state, "logic_done")
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    testq %rax, %rax")
+        if kind is "and":
+            emit(state, "    je " + done_label + "  # short circuit: already no")
+        otherwise:
+            emit(state, "    jne " + done_label + "  # short circuit: already yes")
+        done
+        gen_expr(state, env, child(node, 2))
+        emit(state, done_label + ":")
+        give back
+    done
+    if kind is "not":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    xorq $1, %rax")
+        give back
+    done
+    if kind is "compare":
+        if expr_kind(state, env, child(node, 1)) is "text":
+            gen_pair(state, env, node)
+            emit(state, "    call humble_text_equal")
+            if node's value is "!=":
+                emit(state, "    xorq $1, %rax")
+            done
+            give back
+        done
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 2))
+        emit(state, "    movq %rax, %rcx")
+        emit(state, "    popq %rax")
+        emit(state, "    cmpq %rcx, %rax")
+        changeable cc be "sete"
+        if node's value is "!=":
+            set cc to "setne"
+        otherwise if node's value is ">":
+            set cc to "setg"
+        otherwise if node's value is "<":
+            set cc to "setl"
+        otherwise if node's value is ">=":
+            set cc to "setge"
+        otherwise if node's value is "<=":
+            set cc to "setle"
+        done
+        emit(state, "    " + cc + " %al")
+        emit(state, "    movzbq %al, %rax")
+        give back
+    done
+    if kind is "binary":
+        if node's value is "+" and expr_kind(state, env, child(node, 1)) is "text":
+            gen_pair(state, env, node)
+            emit(state, "    call humble_concat  # join two pieces of text")
+            give back
+        done
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 2))
+        emit(state, "    movq %rax, %rcx")
+        emit(state, "    popq %rax")
+        if node's value is "+":
+            emit(state, "    addq %rcx, %rax")
+            emit(state, "    jo humble_fail_overflow  # checked: no silent wraparound")
+        otherwise if node's value is "-":
+            emit(state, "    subq %rcx, %rax")
+            emit(state, "    jo humble_fail_overflow  # checked: no silent wraparound")
+        otherwise if node's value is "*":
+            emit(state, "    imulq %rcx, %rax")
+            emit(state, "    jo humble_fail_overflow  # checked: no silent wraparound")
+        otherwise:
+            emit(state, "    testq %rcx, %rcx")
+            emit(state, "    je humble_fail_divide_by_zero  # checked before dividing")
+            emit(state, "    movabsq $-9223372036854775808, %rdx")
+            emit(state, "    cmpq %rdx, %rax")
+            let ok_label be new_label(state, "div_ok")
+            emit(state, "    jne " + ok_label)
+            emit(state, "    cmpq $-1, %rcx")
+            emit(state, "    je humble_fail_overflow")
+            emit(state, ok_label + ":")
+            emit(state, "    cqto")
+            emit(state, "    idivq %rcx")
+            if node's value is "%":
+                emit(state, "    movq %rdx, %rax  # remainder")
+            done
+        done
+        give back
+    done
+    if kind is "list" or kind is "empty-list":
+        emit(state, "    call humble_list_new  # a new empty list")
+        emit(state, "    pushq %rax")
+        for each item_node in node's children:
+            gen_expr(state, env, item_node)
+            emit(state, "    movq %rax, %rsi")
+            emit(state, "    movq (%rsp), %rdi")
+            emit(state, "    call humble_list_add")
+        done
+        emit(state, "    popq %rax  # the finished list")
+        give back
+    done
+    if kind is "arguments":
+        emit(state, "    call humble_arguments  # words given to the program")
+        give back
+    done
+    if kind is "text-of":
+        let inner_kind be expr_kind(state, env, child(node, 1))
+        gen_expr(state, env, child(node, 1))
+        if inner_kind is "number" or inner_kind is empty:
+            emit(state, "    movq %rax, %rdi")
+            emit(state, "    call humble_number_text  # the number, as text")
+        otherwise if inner_kind is "truth":
+            let no_label be new_label(state, "text_no")
+            let done_label be new_label(state, "text_done")
+            emit(state, "    testq %rax, %rax")
+            emit(state, "    je " + no_label)
+            emit(state, "    leaq " + literal_label(state, "yes") + "(%rip), %rax")
+            emit(state, "    jmp " + done_label)
+            emit(state, no_label + ":")
+            emit(state, "    leaq " + literal_label(state, "no") + "(%rip), %rax")
+            emit(state, done_label + ":")
+        done
+        give back
+    done
+    if kind is "first" or kind is "last":
+        gen_expr(state, env, child(node, 1))
+        if kind is "first":
+            emit(state, "    movq $1, %rsi")
+        otherwise:
+            emit(state, "    movq (%rax), %rsi  # last item is number: how many")
+        done
+        emit(state, "    movq %rax, %rdi")
+        emit(state, "    call humble_list_get  # bounds-checked, counting from 1")
+        give back
+    done
+    if kind is "item":
+        gen_expr(state, env, child(node, 2))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq %rax, %rsi")
+        emit(state, "    popq %rdi")
+        emit(state, "    call humble_list_get  # bounds-checked, counting from 1")
+        give back
+    done
+    if kind is "letter":
+        gen_expr(state, env, child(node, 2))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq %rax, %rsi")
+        emit(state, "    popq %rdi")
+        emit(state, "    call humble_letter  # bounds-checked, counting from 1")
+        give back
+    done
+    if kind is "last-letter":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    pushq %rax")
+        emit(state, "    movq (%rsp), %rax")
+        emit(state, "    movq (%rax), %rax  # last letter is number: length")
+        emit(state, "    movq %rax, %rsi")
+        emit(state, "    popq %rdi")
+        emit(state, "    call humble_letter  # bounds-checked, counting from 1")
+        give back
+    done
+    if kind is "slice":
+        gen_expr(state, env, child(node, 3))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 2))
+        emit(state, "    movq %rax, %rdx")
+        emit(state, "    popq %rsi")
+        emit(state, "    popq %rdi")
+        emit(state, "    call humble_slice  # letters from..to, bounds-checked")
+        give back
+    done
+    if kind is "split" or kind is "join":
+        gen_pair(state, env, node)
+        if kind is "split":
+            emit(state, "    call humble_split")
+        otherwise:
+            emit(state, "    call humble_join")
+        done
+        give back
+    done
+    if kind is "upper-case" or kind is "lower-case":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq %rax, %rdi")
+        if kind is "upper-case":
+            emit(state, "    movq $1, %rsi")
+        otherwise:
+            emit(state, "    movq $0, %rsi")
+        done
+        emit(state, "    call humble_case")
+        give back
+    done
+    if kind is "trim":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq %rax, %rdi")
+        emit(state, "    call humble_trim")
+        give back
+    done
+    if kind is "replace":
+        gen_expr(state, env, child(node, 3))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    pushq %rax")
+        gen_expr(state, env, child(node, 2))
+        emit(state, "    movq %rax, %rdx")
+        emit(state, "    popq %rsi")
+        emit(state, "    popq %rdi")
+        emit(state, "    call humble_replace")
+        give back
+    done
+    if kind is "some" or kind is "worked":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq %rax, %rsi")
+        emit(state, "    movq $1, %rdi  # tag: there is a value")
+        emit(state, "    call humble_box")
+        give back
+    done
+    if kind is "nothing":
+        emit(state, "    movq $0, %rsi")
+        emit(state, "    movq $0, %rdi  # tag: nothing")
+        emit(state, "    call humble_box")
+        give back
+    done
+    if kind is "failed":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq %rax, %rsi  # the reason, in text")
+        emit(state, "    movq $0, %rdi  # tag: it failed")
+        emit(state, "    call humble_box")
+        give back
+    done
+    if kind is "choice-value":
+        let parts be split node's value by "."
+        let cases be choice_cases(state, item 1 in parts)
+        changeable tag be 0 - 1
+        changeable index be 1
+        repeat while index is at most how many in cases:
+            if item index in cases is item 2 in parts:
+                set tag to index - 1
+            done
+            set index to index + 1
+        done
+        if tag is less than 0:
+            compiler_fail(state, node's line, item 1 in parts + " has no case called '" + item 2 in parts + "'.")
+            set tag to 0
+        done
+        emit(state, "    movq $" + text of tag + ", %rax  # " + node's value)
+        give back
+    done
+    if kind is "record-make":
+        let fields be record_fields(state, node's value)
+        if how many in fields is 0:
+            compiler_fail(state, node's line, "I do not know any record called '" + node's value + "'.")
+        done
+        emit(state, "    movq $" + text of how many in fields + ", %rdi")
+        emit(state, "    call humble_record_new  # a new " + node's value + " record")
+        emit(state, "    pushq %rax")
+        for each field_node in node's children:
+            gen_expr(state, env, child(field_node, 1))
+            emit(state, "    movq (%rsp), %rcx")
+            emit(state, "    movq %rax, " + text of field_offset(state, node's value, field_node's value) + "(%rcx)  # field " + field_node's value)
+        done
+        emit(state, "    popq %rax  # the finished record")
+        give back
+    done
+    if kind is "field-access":
+        changeable record_name be after_prefix(expr_kind(state, env, child(node, 1)), "record ")
+        if record_name is empty:
+            for each decl in state's records:
+                if decl's fields contains node's value:
+                    set record_name to decl's name
+                done
+            done
+        done
+        changeable offset be field_offset(state, record_name, node's value)
+        if offset is less than 0:
+            compiler_fail(state, node's line, record_name + " has no field called '" + node's value + "'.")
+            set offset to 0
+        done
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq " + text of offset + "(%rax), %rax  # field " + node's value + " of " + record_name)
+        give back
+    done
+    if kind is "read-file":
+        gen_expr(state, env, child(node, 1))
+        emit(state, "    movq %rax, %rdi")
+        emit(state, "    call humble_read_file  # outcome: text or problem")
+        give back
+    done
+    if kind is "write-file":
+        gen_pair(state, env, node)
+        emit(state, "    call humble_write_file  # outcome: yes or problem")
+        give back
+    done
+    if kind is "call":
+        if task_named(state, node's value) is no:
+            compiler_fail(state, node's line, "I do not know any task called '" + node's value + "'.")
+        done
+        for each arg in node's children:
+            gen_expr(state, env, arg)
+            emit(state, "    pushq %rax  # argument")
+        done
+        changeable regs be a list of "%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9"
+        changeable index be how many in node's children
+        repeat while index is at least 1:
+            emit(state, "    popq " + item index in regs)
+            set index to index - 1
+        done
+        emit(state, "    call humble_" + node's value)
+        give back
+    done
+    compiler_fail(state, node's line, "I do not know how to make assembly for '" + kind + "' yet.")
+    emit(state, "    movq $0, %rax")
+done
+
+to gen_pair a changeable state as CompilerState and a env as list of Symbol and a node as Node:
+    gen_expr(state, env, child(node, 1))
+    emit(state, "    pushq %rax")
+    gen_expr(state, env, child(node, 2))
+    emit(state, "    movq %rax, %rsi")
+    emit(state, "    popq %rdi")
+done
+
+to count_slots a stmts as list of Node:
+    changeable total be 0
+    for each stmt in stmts:
+        let kind be stmt's kind
+        if kind is "let" or kind is "changeable":
+            set total to total + 1
+        otherwise if kind is "repeat-times" or kind is "repeat-with":
+            set total to total + 2
+            set total to total + count_slots(stmt_body(stmt, 2))
+            if kind is "repeat-with":
+                set total to total + count_slots(stmt_body(stmt, 3)) - count_slots(stmt_body(stmt, 2))
+            done
+        otherwise if kind is "for-each":
+            set total to total + 3 + count_slots(stmt_body(stmt, 2))
+        otherwise if kind is "repeat-while":
+            set total to total + count_slots(stmt_body(stmt, 2))
+        otherwise if kind is "if":
+            set total to total + count_slots(the children of child(stmt, 2))
+            if how many in stmt's children is at least 3:
+                set total to total + count_slots(the children of child(stmt, 3))
+            done
+        otherwise if kind is "when":
+            set total to total + 1
+            changeable index be 2
+            repeat while index is at most how many in stmt's children:
+                set total to total + 1 + count_slots(the children of child(stmt, index))
+                set index to index + 1
+            done
+        done
+    done
+    give back total
+done
+
+to alloc_slot a changeable state as CompilerState:
+    let slot be state's next_slot
+    set state's next_slot to state's next_slot + 1
+    give back slot
+done
+
+to expr_words a node as Node:
+    let kind be node's kind
+    if kind is "text" or kind is "number" or kind is "truth" or kind is "name" or kind is "choice-value":
+        give back node's value
+    done
+    if kind is "result":
+        give back "the result"
+    done
+    if kind is "binary" or kind is "compare":
+        give back expr_words(child(node, 1)) + " " + node's value + " " + expr_words(child(node, 2))
+    done
+    if kind is "is-empty":
+        give back expr_words(child(node, 1)) + " is " + node's value
+    done
+    if kind is "starts-with":
+        give back expr_words(child(node, 1)) + " starts with " + expr_words(child(node, 2))
+    done
+    if kind is "contains":
+        give back expr_words(child(node, 1)) + " contains " + expr_words(child(node, 2))
+    done
+    if how many in node's children is 1:
+        give back kind + " " + expr_words(child(node, 1))
+    done
+    give back kind
+done
+
+to gen_contracts a changeable state as CompilerState and a env as list of Symbol and a task as TaskInfo and a which:
+    for each stmt in task's body:
+        if stmt's kind is which:
+            let ok_label be new_label(state, "contract_ok")
+            changeable messages be state's messages
+            add "Contract broken in " + task's name + ": " + which + " " + expr_words(child(stmt, 1)) + " (line " + text of stmt's line + ")" to messages
+            emit(state, "    # contract checked pos run time: " + which + " " + expr_words(child(stmt, 1)))
+            gen_expr(state, env, child(stmt, 1))
+            emit(state, "    testq %rax, %rax")
+            emit(state, "    jne " + ok_label)
+            emit(state, "    leaq .Lcontract_" + text of (how many in state's messages - 1) + "(%rip), %rdi")
+            emit(state, "    call humble_fail")
+            emit(state, ok_label + ":")
+        done
+    done
+done
+
+to gen_block a changeable state as CompilerState and a env as list of Symbol and a task as TaskInfo and a stmts as list of Node:
+    for each stmt in stmts:
+        gen_stmt(state, env, task, stmt)
+    done
+done
+
+to gen_stmt a changeable state as CompilerState and a env as list of Symbol and a task as TaskInfo and a stmt as Node:
+    let kind be stmt's kind
+    if kind is "needs" or kind is "promises":
+        give back
+    done
+    if kind is "let" or kind is "changeable":
+        changeable name be shown_name(stmt's value)
+        if the name of lookup(env, name) is not empty:
+            compiler_fail(state, stmt's line, "'" + name + "' already has a value here. Pick a new name, or use 'set' if it is changeable.")
+        done
+        changeable value_kind be expr_kind(state, env, child(stmt, 1))
+        changeable note be shown_kind(state, stmt's value)
+        if note is not empty:
+            set value_kind to note
+        done
+        emit(state, "    # let " + name + " be ...")
+        gen_expr(state, env, child(stmt, 1))
+        let slot be alloc_slot(state)
+        emit(state, "    movq %rax, " + slot_text(slot))
+        changeable env_ref be env
+        add a Symbol with name name and kind value_kind and slot slot and mutable kind is "changeable" and moved no to env_ref
+        give back
+    done
+    if kind is "set":
+        changeable symbol be lookup(env, stmt's value)
+        if symbol's name is empty:
+            compiler_fail(state, stmt's line, "I do not know any value called '" + stmt's value + "' here.")
+            give back
+        done
+        if symbol's mutable is no:
+            compiler_fail(state, stmt's line, "'" + stmt's value + "' is not changeable, so it cannot be set.")
+        done
+        emit(state, "    # set " + stmt's value + " to ...")
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    movq %rax, " + slot_text(symbol's slot))
+        set symbol's moved to no
+        give back
+    done
+    if kind is "set-field":
+        let parts be split stmt's value by "'s "
+        let symbol be lookup(env, item 1 in parts)
+        if symbol's name is empty:
+            compiler_fail(state, stmt's line, "I do not know any value called '" + item 1 in parts + "' here.")
+            give back
+        done
+        if symbol's mutable is no:
+            compiler_fail(state, stmt's line, "'" + item 1 in parts + "' is not changeable, so its field cannot be set.")
+        done
+        changeable record_name be after_prefix(symbol's kind, "record ")
+        changeable offset be field_offset(state, record_name, item 2 in parts)
+        emit(state, "    # set " + stmt's value + " to ...")
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    movq " + slot_text(symbol's slot) + ", %rcx")
+        emit(state, "    movq %rax, " + text of offset + "(%rcx)  # field " + item 2 in parts)
+        give back
+    done
+    if kind is "say":
+        changeable value_kind be expr_kind(state, env, child(stmt, 1))
+        emit(state, "    # say ...")
+        gen_expr(state, env, child(stmt, 1))
+        if value_kind starts with "choice ":
+            let cases be choice_cases(state, after_prefix(value_kind, "choice "))
+            let done_label be new_label(state, "said_choice")
+            changeable index be 1
+            repeat while index is at most how many in cases:
+                let next_label be new_label(state, "next_case")
+                emit(state, "    cmpq $" + text of (index - 1) + ", %rax")
+                emit(state, "    jne " + next_label)
+                emit(state, "    leaq " + literal_label(state, item index in cases) + "(%rip), %rdi")
+                emit(state, "    call humble_say_text")
+                emit(state, "    jmp " + done_label)
+                emit(state, next_label + ":")
+                set index to index + 1
+            done
+            emit(state, done_label + ":")
+        otherwise if value_kind is "text":
+            emit(state, "    movq %rax, %rdi")
+            emit(state, "    call humble_say_text")
+        otherwise if value_kind is "truth":
+            emit(state, "    movq %rax, %rdi")
+            emit(state, "    call humble_say_truth")
+        otherwise if value_kind is "number" or value_kind is empty:
+            emit(state, "    movq %rax, %rdi")
+            emit(state, "    call humble_say_number")
+        otherwise:
+            compiler_fail(state, stmt's line, "A whole " + value_kind + " cannot be said pos once. Say its pieces instead.")
+        done
+        give back
+    done
+    if kind is "do":
+        gen_expr(state, env, child(stmt, 1))
+        give back
+    done
+    if kind is "give-back":
+        if task's is_main:
+            if how many in stmt's children is 0:
+                emit(state, "    movq $0, %rax")
+            otherwise:
+                gen_expr(state, env, child(stmt, 1))
+            done
+            emit(state, "    jmp .Lmain_done")
+            give back
+        done
+        if how many in stmt's children is 0:
+            emit(state, "    movq $0, %rax")
+        otherwise:
+            emit(state, "    # give back ...")
+            gen_expr(state, env, child(stmt, 1))
+        done
+        emit(state, "    movq %rax, " + slot_text(0) + "  # this is 'the result'")
+        changeable promise_env be copy_env(env)
+        add a Symbol with name "result" and kind task's return_kind and slot 0 and mutable no and moved no to promise_env
+        gen_contracts(state, promise_env, task, "promises")
+        emit(state, "    movq " + slot_text(0) + ", %rax")
+        emit(state, "    jmp .L" + task's name + "_done")
+        give back
+    done
+    if kind is "if":
+        let else_label be new_label(state, "otherwise")
+        let end_label be new_label(state, "if_done")
+        emit(state, "    # if ...")
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    testq %rax, %rax")
+        emit(state, "    je " + else_label)
+        gen_block(state, copy_env(env), task, the children of child(stmt, 2))
+        emit(state, "    jmp " + end_label)
+        emit(state, else_label + ":")
+        if how many in stmt's children is at least 3:
+            emit(state, "    # otherwise ...")
+            gen_block(state, copy_env(env), task, the children of child(stmt, 3))
+        done
+        emit(state, end_label + ":")
+        give back
+    done
+    if kind is "repeat-while":
+        let top_label be new_label(state, "repeat_top")
+        let end_label be new_label(state, "repeat_done")
+        emit(state, "    # repeat while ...")
+        emit(state, top_label + ":")
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    testq %rax, %rax")
+        emit(state, "    je " + end_label)
+        gen_block(state, copy_env(env), task, stmt_body(stmt, 2))
+        emit(state, "    jmp " + top_label)
+        emit(state, end_label + ":")
+        give back
+    done
+    if kind is "repeat-times":
+        let limit_slot be alloc_slot(state)
+        let count_slot be alloc_slot(state)
+        emit(state, "    # repeat ... times")
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    movq %rax, " + slot_text(limit_slot))
+        emit(state, "    movq $0, " + slot_text(count_slot))
+        let top_label be new_label(state, "repeat_top")
+        let end_label be new_label(state, "repeat_done")
+        emit(state, top_label + ":")
+        emit(state, "    movq " + slot_text(count_slot) + ", %rax")
+        emit(state, "    cmpq " + slot_text(limit_slot) + ", %rax")
+        emit(state, "    jge " + end_label)
+        changeable inner be copy_env(env)
+        if stmt's value is not empty:
+            add a Symbol with name stmt's value and kind "number" and slot count_slot and mutable no and moved no to inner
+        done
+        gen_block(state, inner, task, stmt_body(stmt, 2))
+        emit(state, "    incq " + slot_text(count_slot))
+        emit(state, "    jmp " + top_label)
+        emit(state, end_label + ":")
+        give back
+    done
+    if kind is "repeat-with":
+        let value_slot be alloc_slot(state)
+        let limit_slot be alloc_slot(state)
+        emit(state, "    # repeat with " + stmt's value + " from ... to ...")
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    movq %rax, " + slot_text(value_slot))
+        gen_expr(state, env, child(stmt, 2))
+        emit(state, "    movq %rax, " + slot_text(limit_slot))
+        let top_label be new_label(state, "repeat_top")
+        let end_label be new_label(state, "repeat_done")
+        emit(state, top_label + ":")
+        emit(state, "    movq " + slot_text(value_slot) + ", %rax")
+        emit(state, "    cmpq " + slot_text(limit_slot) + ", %rax")
+        emit(state, "    jg " + end_label)
+        changeable inner be copy_env(env)
+        add a Symbol with name stmt's value and kind "number" and slot value_slot and mutable no and moved no to inner
+        gen_block(state, inner, task, stmt_body(stmt, 3))
+        emit(state, "    movq " + slot_text(value_slot) + ", %rax")
+        emit(state, "    cmpq " + slot_text(limit_slot) + ", %rax")
+        emit(state, "    je " + end_label)
+        emit(state, "    incq " + slot_text(value_slot))
+        emit(state, "    jmp " + top_label)
+        emit(state, end_label + ":")
+        give back
+    done
+    if kind is "add":
+        changeable symbol be lookup(env, stmt's value)
+        if symbol's name is empty:
+            compiler_fail(state, stmt's line, "I do not know any value called '" + stmt's value + "' here.")
+            give back
+        done
+        if symbol's mutable is no:
+            compiler_fail(state, stmt's line, "'" + stmt's value + "' is not changeable, so nothing can be added to it.")
+        done
+        emit(state, "    # add ... to " + stmt's value)
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    movq %rax, %rsi")
+        emit(state, "    movq " + slot_text(symbol's slot) + ", %rdi")
+        emit(state, "    call humble_list_add")
+        give back
+    done
+    if kind is "for-each":
+        let index_slot be alloc_slot(state)
+        let list_slot be alloc_slot(state)
+        let item_slot be alloc_slot(state)
+        let list_kind be expr_kind(state, env, child(stmt, 1))
+        emit(state, "    # for each " + stmt's value + " in ...")
+        gen_expr(state, env, child(stmt, 1))
+        emit(state, "    movq %rax, " + slot_text(list_slot))
+        emit(state, "    movq $0, " + slot_text(index_slot))
+        let top_label be new_label(state, "each_top")
+        let end_label be new_label(state, "each_done")
+        emit(state, top_label + ":")
+        emit(state, "    movq " + slot_text(list_slot) + ", %rax")
+        emit(state, "    movq (%rax), %rcx  # how many items")
+        emit(state, "    cmpq %rcx, " + slot_text(index_slot))
+        emit(state, "    jae " + end_label)
+        emit(state, "    movq 16(%rax), %rax  # the items")
+        emit(state, "    movq " + slot_text(index_slot) + ", %rcx")
+        emit(state, "    movq (%rax,%rcx,8), %rax")
+        emit(state, "    movq %rax, " + slot_text(item_slot) + "  # " + stmt's value)
+        changeable inner be copy_env(env)
+        add a Symbol with name stmt's value and kind elem_kind(list_kind) and slot item_slot and mutable no and moved no to inner
+        gen_block(state, inner, task, stmt_body(stmt, 2))
+        emit(state, "    incq " + slot_text(index_slot))
+        emit(state, "    jmp " + top_label)
+        emit(state, end_label + ":")
+        give back
+    done
+    if kind is "when":
+        gen_when(state, env, task, stmt)
+        give back
+    done
+    compiler_fail(state, stmt's line, "I do not know how to make assembly for '" + kind + "' yet.")
+done
+
+to gen_when a changeable state as CompilerState and a env as list of Symbol and a task as TaskInfo and a stmt as Node:
+    let subject_kind be expr_kind(state, env, child(stmt, 1))
+    let subject_slot be alloc_slot(state)
+    emit(state, "    # when ... is:")
+    gen_expr(state, env, child(stmt, 1))
+    emit(state, "    movq %rax, " + slot_text(subject_slot))
+    let end_label be new_label(state, "when_done")
+    changeable index be 2
+    repeat while index is at most how many in stmt's children:
+        let case_node be child(stmt, index)
+        let case_slot be alloc_slot(state)
+        let next_label be new_label(state, "when_next")
+        let case_name be when_case_name(case_node's value)
+        if subject_kind starts with "choice ":
+            let cases be choice_cases(state, after_prefix(subject_kind, "choice "))
+            changeable tag be 0 - 1
+            changeable pos be 1
+            repeat while pos is at most how many in cases:
+                if item pos in cases is case_name:
+                    set tag to pos - 1
+                done
+                set pos to pos + 1
+            done
+            if tag is less than 0:
+                compiler_fail(state, case_node's line, "'" + case_name + "' is not a case of " + subject_kind + ".")
+                set tag to 0
+            done
+            emit(state, "    cmpq $" + text of tag + ", " + slot_text(subject_slot) + "  # is it " + case_name + "?")
+            emit(state, "    jne " + next_label)
+        otherwise:
+            changeable want_tag be 0
+            if case_name is "some" or case_name is "worked":
+                set want_tag to 1
+            done
+            emit(state, "    movq " + slot_text(subject_slot) + ", %rax")
+            emit(state, "    cmpq $" + text of want_tag + ", (%rax)  # is it " + case_name + "?")
+            emit(state, "    jne " + next_label)
+            if when_binding(case_node's value) is not empty:
+                emit(state, "    movq 8(%rax), %rax  # the value inside")
+                emit(state, "    movq %rax, " + slot_text(case_slot) + "  # " + when_binding(case_node's value))
+            done
+        done
+        changeable inner be copy_env(env)
+        if when_binding(case_node's value) is not empty:
+            changeable binding_kind be inner_kind(subject_kind)
+            if case_name is "failed":
+                set binding_kind to "text"
+            done
+            add a Symbol with name when_binding(case_node's value) and kind binding_kind and slot case_slot and mutable no and moved no to inner
+        done
+        emit(state, "    # " + case_node's value + ":")
+        gen_block(state, inner, task, case_node's children)
+        emit(state, "    jmp " + end_label)
+        emit(state, next_label + ":")
+        set index to index + 1
+    done
+    emit(state, end_label + ":")
+done
+
+to gen_task a changeable state as CompilerState and a task as TaskInfo:
+    set state's current_task to task's name
+    set state's next_slot to 1 + how many in task's params
+    let frame_slots be 1 + how many in task's params + count_slots(task's body)
+    let frame be (frame_slots * 8 + 15) / 16 * 16
+    if task's is_main:
+        emit(state, "    .globl main")
+        emit(state, "main:  # the program starts here")
+    otherwise:
+        changeable params_text be ""
+        for each param in task's params:
+            if params_text is not empty:
+                set params_text to params_text + ", "
+            done
+            set params_text to params_text + param's name
+        done
+        emit(state, "humble_" + task's name + ":  # to " + task's name + "(" + params_text + ")")
+    done
+    emit(state, "    pushq %rbp")
+    emit(state, "    movq %rsp, %rbp")
+    if task's is_main:
+        emit(state, "    movq %rdi, humble_argc(%rip)  # how many arguments")
+        emit(state, "    movq %rsi, humble_argv(%rip)  # the arguments")
+    done
+    if frame is more than 0:
+        emit(state, "    subq $" + text of frame + ", %rsp  # room for named values")
+    done
+    changeable regs be a list of "%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9"
+    changeable env be an empty list of Symbol
+    changeable index be 1
+    repeat while index is at most how many in task's params:
+        let param be item index in task's params
+        emit(state, "    movq " + item index in regs + ", " + slot_text(index) + "  # parameter " + param's name)
+        add a Symbol with name param's name and kind param's kind and slot index and mutable param's mutable and moved no to env
+        set index to index + 1
+    done
+    changeable contract_env be copy_env(env)
+    add a Symbol with name "result" and kind task's return_kind and slot 0 and mutable no and moved no to contract_env
+    gen_contracts(state, contract_env, task, "needs")
+    gen_block(state, env, task, task's body)
+    if task's is_main:
+        emit(state, "    movq $0, %rax  # finished happily")
+    otherwise if task's return_kind is "nothing":
+        emit(state, "    movq $0, %rax")
+    otherwise:
+        emit(state, "    leaq .Lno_return(%rip), %rdi")
+        emit(state, "    call humble_fail  # reached the end without giving back")
+    done
+    emit(state, ".L" + task's name + "_done:")
+    emit(state, "    leave")
+    emit(state, "    ret")
+    emit(state, "")
+done
+
+main:
+    let args be the arguments
+    if how many in args is 0:
+        say "problem: give me a .hum file to compile, like: compiler program.hum"
+        give back 1
+    done
+    let path be item 1 in args
+    changeable out be an empty list of text
+    changeable literals be an empty list of text
+    changeable messages be an empty list of text
+    changeable choices be an empty list of ChoiceDecl
+    changeable records be an empty list of RecordDecl
+    changeable record_kinds be an empty list of text
+    changeable tasks be an empty list of TaskInfo
+    changeable seen_files be an empty list of text
+    changeable state be a CompilerState with out out and literals literals and messages messages and label_counter 0 and next_slot 0 and problem "" and choices choices and records records and record_kinds record_kinds and tasks tasks and seen_files seen_files and current_task ""
+    collect_file(state, path, yes)
+    if state's problem is empty and task_named(state, "main") is no:
+        compiler_fail(state, 1, "This program has no 'main:' part, so I do not know where to start.")
+    done
+    if state's problem is not empty:
+        say "problem: " + state's problem
+        give back 1
+    done
+    infer_all(state)
+    emit(state, "# Assembly made by the Humble compiler, stage 1 (written in Humble).")
+    emit(state, "# Read it top to bottom: each task is a labelled block,")
+    emit(state, "# and comments say what the Humble lines meant.")
+    emit(state, "    .text")
+    emit(state, "")
+    for each task in state's tasks:
+        gen_task(state, task)
+    done
+    if state's problem is not empty:
+        say "problem: " + state's problem
+        give back 1
+    done
+    for each line in state's out:
+        say line
+    done
+    say_runtime_lines()
+    say "    .section .rodata"
+    changeable index be 1
+    repeat while index is at most how many in state's literals:
+        let text_value be item index in state's literals
+        say ".Ltext_" + text of (index - 1) + ":"
+        say "    .quad " + text of length of text_value + "  # length first"
+        say "    .ascii \"" + gas_escape(text_value) + "\""
+        say "    .byte 0"
+        set index to index + 1
+    done
+    set index to 1
+    repeat while index is at most how many in state's messages:
+        say ".Lcontract_" + text of (index - 1) + ":"
+        say "    .asciz \"" + gas_escape(item index in state's messages) + "\""
+        set index to index + 1
+    done
+    say ".Lno_return:"
+    say "    .asciz \"A task reached its end without giving back a value.\""
+    say "    .section .note.GNU-stack,\"\",@progbits"
+done

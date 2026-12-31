@@ -33,5 +33,5 @@ read the book, *How to Program in Humble*, in the repository's
 the test suite.
 
 Status, honestly: v0.3, a growing core. The compiler is being
-rewritten in Humble itself; the lexer and parser already are. Licence:
+rewritten in Humble itself, and it compiles itself. Licence:
 GPL-3.0-or-later.

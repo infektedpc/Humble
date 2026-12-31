@@ -12,6 +12,13 @@
   Humble sharing `selfhost/tokens.hum` with the lexer. It prints
   the syntax tree, mirrors stage 0 precedence, and parses every
   example, the 100-program corpus, and its own source.
+- Stage 1 complete: `selfhost/compiler.hum`, the assembly writer
+  written in Humble over the shared `selfhost/syntax.hum` parser
+  module, with run-time helpers as data in `selfhost/runtime.hum`.
+  It compiles every example and all 100 corpus programs to the
+  exact expected output.
+- Stage 2 proven: stage 1 compiles `compiler.hum`, and the result
+  compiles it again to byte-identical assembly.
 - Fixed a parser bug the lexer exposed: a nested `if` closed by
   `done` no longer steals an outer `otherwise`.
 

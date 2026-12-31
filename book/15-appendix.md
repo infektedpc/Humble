@@ -188,14 +188,13 @@ account — each run by the test suite with exact output checked.
 Read them, run them, change them, and predict the new output before
 running: still the fastest way to learn.
 
-Third, `selfhost/`: the lexer and parser written in Humble itself,
-stage 1 of the Humble-in-Humble compiler. The lexer prints a
-`.hum` file's tokens with line numbers; the parser builds its
-syntax tree and prints it indented. Both are tested exactly
-against the examples, and the parser reads its own source. Next
-comes the assembly writer,
-then stage 2: that compiler compiles itself, matching the bootstrap
-compiler's assembly byte for byte. Beyond that: generics, abilities,
+Third, `selfhost/`: the compiler written in Humble itself. The
+lexer prints a `.hum` file's tokens with line numbers; the parser
+builds its syntax tree and prints it indented; the assembly
+writer checks a program and prints its assembly. All are tested
+exactly against the examples and the 100-program corpus, and the
+compiler compiles itself to byte-identical assembly. Beyond
+that: generics, abilities,
 lifetimes, stronger contract proving, more targets, and an
 optimiser that never sacrifices readable output by default.
 

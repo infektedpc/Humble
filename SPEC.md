@@ -1,6 +1,6 @@
 # Humble — language specification and roadmap
 
-Version 0.3.0 (bootstrap compiler, stage 1 started). Licence: GPL-3.0-or-later.
+Version 0.3.0 (bootstrap compiler; stage 1 complete, stage 2 fixpoint proven). Licence: GPL-3.0-or-later.
 
 Humble is a language for humans that aims at the feature set of Rust
 (ownership, safety, native code) and of Rattle (Anthropic's Rust-like,
@@ -414,21 +414,20 @@ Like Tok, Humble should end up written in Humble. Explicit stages:
 
 - **Stage 0 — bootstrap compiler (this, now v0.3).** Python stdlib compiler,
   examples, tests. Proves the language core and the assembly output.
-- **Stage 1 — Humble-in-Humble compiler (started).** Rewrite the
-  compiler as a Humble program, compiled by stage 0. Two pieces done,
-  sharing `selfhost/tokens.hum`: `selfhost/lexer.hum` prints a `.hum`
-  file's tokens, and `selfhost/parser.hum` builds its syntax tree and
-  prints it indented. The parser mirrors the stage 0 grammar and
-  precedence, checks program shape (including exhaustive `when`),
-  and parses every example, the 100-program corpus, module files,
-  and its own source. Kinds, ownership, contracts, unknown names
-  and following `use` files are not checked by it yet. Next piece:
-  the assembly writer, in Humble.
-- **Stage 2 — self-compile proof.** The stage-1 compiler compiles
-  itself; its output assembly must match what stage 0 produced for the
-  same source (deterministic output makes this checkable byte for
-  byte). From then on, Humble is developed in Humble and stage 0 is
-  only a bootstrap seed.
+- **Stage 1 — Humble-in-Humble compiler (complete).** The compiler
+  rewritten as a Humble program, compiled by stage 0: lexer
+  (`selfhost/lexer.hum`), parser (`selfhost/parser.hum` over the
+  shared `selfhost/syntax.hum`), and assembly writer
+  (`selfhost/compiler.hum`, run-time helpers as data in
+  `selfhost/runtime.hum`). It works out kinds as stage 0 does,
+  checks ownership and unknown names, follows `use` files, checks
+  contracts at run time, and compiles every example and all 100
+  corpus programs to the exact expected output.
+- **Stage 2 — self-compile proof (done).** Stage 1 compiles
+  `compiler.hum` and the result compiles `compiler.hum` again to
+  byte-identical assembly (a fixpoint; comments differ slightly
+  from stage 0, so this is stage 1 against itself). Humble can now
+  be developed in Humble; stage 0 is the bootstrap seed.
 
 Language features self-hosting needs, in priority order:
 

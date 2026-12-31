@@ -21,8 +21,8 @@ honest.
 **What does the compiler run on?** Stage 0 is Python 3, standard
 library only, and needs `cc` to assemble and link. The programs it
 makes are native executables. Stage 1, the compiler in Humble
-itself, has a lexer and parser written in Humble;
-the assembly writer is next.
+itself, is complete: lexer, parser and assembly writer in
+Humble, and it compiles itself to byte-identical assembly.
 
 **Can I read the assembly?** Yes — that is the point. Every task
 is a labelled block with comments saying what the Humble meant.

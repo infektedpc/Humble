@@ -4,10 +4,14 @@ The full changelog lives in [docs/changelog.md](docs/changelog.md).
 
 ## Unreleased
 
-Stage 1 continued: a parser written in Humble itself
-(`selfhost/parser.hum`, sharing `selfhost/tokens.hum` with the
-lexer), printing the syntax tree; it parses every example, the
-100-program corpus, and its own source.
+Stage 1 complete and stage 2 proven: the assembly writer written
+in Humble itself (`selfhost/compiler.hum`, over the shared
+`selfhost/syntax.hum` parser module and `selfhost/runtime.hum`
+helpers) compiles every example and all 100 corpus programs to the
+exact expected output, and compiles itself to byte-identical
+assembly. Earlier in stage 1: the parser in Humble
+(`selfhost/parser.hum`), parsing every example, the corpus, and
+its own source.
 
 ## 0.3.0
 

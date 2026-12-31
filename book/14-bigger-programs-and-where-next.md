@@ -470,14 +470,15 @@ that stops you writing real programs today.
 
 The biggest roadmap item is Humble itself. Today's compiler is a
 Python bootstrap compiling straight to readable assembly; like Tok,
-Humble should end up written in Humble. Stage 1 has started: the
-lexer, which reads a `.hum` file and prints its tokens, and the
-parser, which builds and prints its syntax tree, are already
-written in Humble in `selfhost/lexer.hum` and
-`selfhost/parser.hum`, using the files, arguments, records and
-lists from these last chapters. Next comes the assembly writer. Stage 2 is the proof: the
-Humble-written compiler compiles itself, matching the bootstrap's
-output byte for byte. From then on, Humble grows in Humble.
+Humble should end up written in Humble — and now it is. Stage 1
+is complete: the lexer, which reads a `.hum` file and prints its
+tokens, the parser, which builds and prints its syntax tree, and
+the assembly writer, which checks a program and prints its
+assembly, are all written in Humble in `selfhost/`, using the
+files, arguments, records and lists from these last chapters.
+Stage 2 is the proof, and it passes: the Humble-written compiler
+compiles itself, and the result compiles it again to
+byte-identical assembly. From here on, Humble grows in Humble.
 
 ## Recap
 
@@ -487,7 +488,7 @@ where something can fail, a contract where a promise matters, and
 `use "file.hum"` when a program outgrows one file. Humble is
 growing toward Rust's safety and Rattle's checked contracts, in
 plain English, straight to assembly, with the compiler being
-rewritten in Humble — the lexer and parser already are.
+rewritten in Humble — and it already compiles itself.
 
 Thank you for reading this far. Now write a program that reads
 like you would explain it — in Humble, that is the same thing.
