@@ -8,6 +8,10 @@
   parameters, the `\r` escape.
 - Stage 1 started: `selfhost/lexer.hum`, a lexer written in
   Humble, compiled by stage 0 and tested exactly.
+- Stage 1 continued: `selfhost/parser.hum`, a parser written in
+  Humble sharing `selfhost/tokens.hum` with the lexer. It prints
+  the syntax tree, mirrors stage 0 precedence, and parses every
+  example, the 100-program corpus, and its own source.
 - Fixed a parser bug the lexer exposed: a nested `if` closed by
   `done` no longer steals an outer `otherwise`.
 

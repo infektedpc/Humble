@@ -415,12 +415,15 @@ Like Tok, Humble should end up written in Humble. Explicit stages:
 - **Stage 0 — bootstrap compiler (this, now v0.3).** Python stdlib compiler,
   examples, tests. Proves the language core and the assembly output.
 - **Stage 1 — Humble-in-Humble compiler (started).** Rewrite the
-  compiler as a Humble program, compiled by stage 0. First piece done:
-  `selfhost/lexer.hum`, a lexer written in Humble that reads a `.hum`
-  file named in the arguments and prints its tokens (words, numbers,
-  text, symbols, with line numbers), tested exactly against
-  `examples/hello.hum` and `examples/greet.hum`. Next pieces: the
-  parser, then the assembly writer, in Humble.
+  compiler as a Humble program, compiled by stage 0. Two pieces done,
+  sharing `selfhost/tokens.hum`: `selfhost/lexer.hum` prints a `.hum`
+  file's tokens, and `selfhost/parser.hum` builds its syntax tree and
+  prints it indented. The parser mirrors the stage 0 grammar and
+  precedence, checks program shape (including exhaustive `when`),
+  and parses every example, the 100-program corpus, module files,
+  and its own source. Kinds, ownership, contracts, unknown names
+  and following `use` files are not checked by it yet. Next piece:
+  the assembly writer, in Humble.
 - **Stage 2 — self-compile proof.** The stage-1 compiler compiles
   itself; its output assembly must match what stage 0 produced for the
   same source (deterministic output makes this checkable byte for

@@ -108,10 +108,15 @@ comments say what the Humble lines meant.
 
 ## Stage 1 has started
 
-The compiler is being rewritten in Humble itself, like Tok. The first
-piece is done: [selfhost/lexer.hum](selfhost/lexer.hum) is a lexer
-written in Humble, compiled by the bootstrap compiler. It reads a
-`.hum` file named in the arguments and prints its tokens:
+The compiler is being rewritten in Humble itself, like Tok. Two
+pieces are done, sharing [selfhost/tokens.hum](selfhost/tokens.hum):
+[selfhost/lexer.hum](selfhost/lexer.hum) prints a `.hum` file's
+tokens, and [selfhost/parser.hum](selfhost/parser.hum) builds its
+syntax tree and prints it indented. Both are written in Humble and
+compiled by the bootstrap compiler. The parser reads every example,
+the 100-program corpus, and its own source. It checks the shape of a
+program; kinds, ownership and contracts are still stage 0's job until
+the assembly writer joins it:
 
 ```sh
 ./humble run selfhost/lexer.hum -- examples/hello.hum
@@ -120,6 +125,11 @@ written in Humble, compiled by the bootstrap compiler. It reads a
 # line 3: word say
 # line 3: text Hello, world!
 # line 4: word done
+./humble run selfhost/parser.hum -- examples/hello.hum
+# program
+#   main (line 2)
+#     say (line 3)
+#       text "Hello, world!" (line 3)
 ```
 
 ## Safety, in plain English
@@ -141,8 +151,8 @@ by zero (checked in the emitted assembly), and numbers growing too big
 This is a growing core, not a finished language. Not yet: asking the
 user for input, generics, abilities (traits), a full borrow checker
 with lifetimes, dependent types or proof-carrying contracts, and
-targets other than x86-64 Linux. The stage 1 compiler is only a lexer
-so far; its parser and assembly writer are next.
+targets other than x86-64 Linux. The stage 1 compiler is a lexer
+and parser so far; its assembly writer is next.
 Joined text, lists, records and maybe/outcome boxes are not freed
 yet, lists and records are shared when named or lent (changing
 through one name is seen through the others), and text work counts

@@ -9,12 +9,13 @@ lists, todo list, word count, searching, sorting, choices,
 maybe/outcome, contracts, safe divide, ownership, records,
 people, bank account, files, arguments, modules, temperature,
 guessing game, palindrome, multiplication table, and a pointer
-to the stage-1 lexer written in Humble itself.
+to the stage-1 lexer and parser written in Humble itself.
 
 ```sh
 ./humble run examples/primes.hum
 ./humble run examples/arguments.hum -- Joel Erin
 ./humble run selfhost/lexer.hum -- examples/hello.hum
+./humble run selfhost/parser.hum -- examples/hello.hum
 ```
 
 `examples/manifest.json` lists every example; the test suite

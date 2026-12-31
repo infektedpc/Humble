@@ -879,7 +879,9 @@ class StageOneTests(unittest.TestCase):
         lexer = os.path.join(os.path.dirname(__file__), "..",
                              "selfhost", "lexer.hum")
         with open(lexer, encoding="utf-8") as f:
-            return run_source(f.read(), args=[os.path.abspath(target)])
+            return run_source(f.read(),
+                              base_dir=os.path.dirname(lexer),
+                              args=[os.path.abspath(target)])
 
     def test_selfhost_lexer_on_hello(self):
         code, out, _ = self.run_lexer(os.path.join(EXAMPLES, "hello.hum"))
@@ -913,6 +915,215 @@ class StageOneTests(unittest.TestCase):
             self.assertEqual((code, out),
                              (1, "problem: text that never ends, "
                                  "started on line 2\n"))
+
+    def run_parser(self, target):
+        parser = os.path.join(os.path.dirname(__file__), "..",
+                              "selfhost", "parser.hum")
+        with open(parser, encoding="utf-8") as f:
+            return run_source(f.read(),
+                              base_dir=os.path.dirname(parser),
+                              args=[os.path.abspath(target)])
+
+    def test_selfhost_parser_on_hello(self):
+        code, out, _ = self.run_parser(os.path.join(EXAMPLES, "hello.hum"))
+        self.assertEqual((code, out), (0,
+            "program\n"
+            "  main (line 2)\n"
+            "    say (line 3)\n"
+            '      text "Hello, world!" (line 3)\n'))
+
+    def test_selfhost_parser_on_greet(self):
+        code, out, _ = self.run_parser(os.path.join(EXAMPLES, "greet.hum"))
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines(), [
+            "program",
+            "  task greet (line 3)",
+            "    param person (line 3)",
+            "    needs (line 4)",
+            "      is-empty not empty (line 4)",
+            "        name person (line 4)",
+            "    promises (line 5)",
+            "      starts-with (line 5)",
+            "        result the result (line 5)",
+            '        text "Hello" (line 5)',
+            "    give-back (line 6)",
+            "      binary + (line 6)",
+            '        text "Hello, " (line 6)',
+            "        name person (line 6)",
+            "  main (line 9)",
+            "    let name (line 10)",
+            '      text "Joel" (line 10)',
+            "    say (line 11)",
+            "      call greet (line 11)",
+            "        lend name (line 11)",
+            "    say (line 12)",
+            "      call greet (line 12)",
+            "        name name (line 12)",
+        ])
+
+    def test_selfhost_parser_records_choices_and_modules(self):
+        code, out, _ = self.run_parser(os.path.join(EXAMPLES, "records.hum"))
+        self.assertEqual(code, 0)
+        for needle in ("  record Person (line 2)",
+                       "    field tags is list of text (line 5)",
+                       "      record-make Person (line 15)",
+                       "        field-value nickname (line 15)",
+                       "    set-field joel's age (line 18)"):
+            self.assertIn(needle, out.splitlines())
+        code, out, _ = self.run_parser(os.path.join(EXAMPLES, "choices.hum"))
+        self.assertEqual(code, 0)
+        for needle in ("  choice Colour (line 3)",
+                       "      choice-value Colour.green (line 26)",
+                       "      when-case red (line 29)"):
+            self.assertIn(needle, out.splitlines())
+        code, out, _ = self.run_parser(
+            os.path.join(EXAMPLES, "using_modules.hum"))
+        self.assertEqual(code, 0)
+        self.assertIn('  use "greetings.hum" (line 2)', out.splitlines())
+        # A module file has no main: and still parses.
+        code, out, _ = self.run_parser(
+            os.path.join(EXAMPLES, "greetings.hum"))
+        self.assertEqual(code, 0)
+        self.assertIn("  record Person (line 3)", out.splitlines())
+
+    def test_selfhost_parser_precedence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "prec.hum")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write("main:\n say 2 + 3 * 4\n say not 1 is 2\n"
+                        " say yes and no or yes\ndone\n")
+            code, out, _ = self.run_parser(target)
+        self.assertEqual(code, 0)
+        lines = out.splitlines()
+        # * binds tighter than +: the binary * sits under binary +.
+        self.assertLess(lines.index("      binary + (line 2)"),
+                        lines.index("        binary * (line 2)"))
+        # not wraps the whole comparison; and binds tighter than or.
+        self.assertLess(lines.index("      not (line 3)"),
+                        lines.index("        compare == (line 3)"))
+        self.assertLess(lines.index("      or (line 4)"),
+                        lines.index("        and (line 4)"))
+
+    def test_selfhost_parser_parses_everything(self):
+        # Every example, every corpus program, and the stage 1
+        # sources themselves, including the parser parsing itself.
+        root = os.path.join(os.path.dirname(__file__), "..")
+        parser = os.path.join(root, "selfhost", "parser.hum")
+        with open(parser, encoding="utf-8") as f:
+            asm = humble.compile_source(
+                f.read(), base_dir=os.path.dirname(parser))
+        targets = []
+        for folder in ("examples", os.path.join("corpus", "humble100"),
+                       "selfhost"):
+            folder_path = os.path.join(root, folder)
+            targets += [os.path.join(folder_path, name)
+                        for name in sorted(os.listdir(folder_path))
+                        if name.endswith(".hum")]
+        self.assertGreaterEqual(len(targets), 139)
+        with tempfile.TemporaryDirectory() as tmp:
+            asm_path = os.path.join(tmp, "parser.s")
+            exe_path = os.path.join(tmp, "parser")
+            with open(asm_path, "w", encoding="utf-8") as f:
+                f.write(asm)
+            build = subprocess.run(["cc", asm_path, "-o", exe_path],
+                                   capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            for target in targets:
+                result = subprocess.run([exe_path, os.path.abspath(target)],
+                                        capture_output=True, text=True,
+                                        timeout=10)
+                self.assertEqual(result.returncode, 0,
+                                 target + ": " + result.stdout)
+                self.assertTrue(result.stdout.startswith("program\n"),
+                                target)
+            # The parser parsing itself: a real tree, not a stub.
+            result = subprocess.run([exe_path, os.path.abspath(parser)],
+                                    capture_output=True, text=True,
+                                    timeout=10)
+            self.assertIn("  task parse_program", result.stdout)
+            self.assertGreater(len(result.stdout.splitlines()), 1000)
+
+    def test_selfhost_parser_forward_decls_and_nesting(self):
+        # Records and choices may be used before they are declared
+        # (stage 0 pre-scans; so does the Humble parser), a nested
+        # if closed by done does not steal the outer otherwise, and
+        # shape-only parsing accepts what only the compiler rejects.
+        source = (
+            "main:\n"
+            " let favourite be green\n"
+            " changeable joel be a Person with name \"Joel\"\n"
+            " changeable x be 2\n"
+            " if x is 1:\n"
+            "  if x is 1:\n"
+            "   say \"one\"\n"
+            "  done\n"
+            " otherwise if x is 2:\n"
+            "  say \"two\"\n"
+            " otherwise:\n"
+            "  say mystery_name + 1\n"
+            " done\n"
+            " say -42\n"
+            "done\n"
+            "choice Colour:\n red\n green\ndone\n"
+            "record Person:\n name is text\ndone\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "forward.hum")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(source)
+            code, out, _ = self.run_parser(target)
+            code2, out2, _ = self.run_parser(target)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out, out2)  # deterministic dump
+        lines = out.splitlines()
+        self.assertIn("      choice-value Colour.green (line 2)", lines)
+        self.assertIn("      record-make Person (line 3)", lines)
+        self.assertIn("      negate (line 14)", lines)
+        # otherwise-if is a nested if inside the otherwise branch.
+        otherwise_at = lines.index("      otherwise (line 9)")
+        self.assertEqual(lines[otherwise_at + 1], "        if (line 9)")
+
+    def test_selfhost_parser_text_escapes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "escapes.hum")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write('main:\n say "a\\nb\\"c\\\\"\ndone\n')
+            code, out, _ = self.run_parser(target)
+        self.assertEqual(code, 0, out)
+        self.assertIn('      text "a\\nb\\"c\\\\" (line 2)',
+                      out.splitlines())
+
+    def test_selfhost_parser_problems(self):
+        code, out, _ = self.run_parser("/tmp/humble-no-such-file.hum")
+        self.assertEqual(code, 1)
+        self.assertIn("could not read", out)
+        bad_programs = {
+            "missing done": "main:\n say 1\n",
+            "trailing junk": "main:\n say 1 2\ndone\n",
+            "missing when case": (
+                "choice Colour:\n red\n green\ndone\nmain:\n"
+                " let c be red\n when c is:\n  red:\n   say 1\n"
+                " done\ndone\n"),
+            "duplicate task": (
+                "to f:\n give back 1\ndone\nto f:\n give back 2\ndone\n"
+                "main:\n say f()\ndone\n"),
+            "use after code": 'main:\n say 1\ndone\nuse "x.hum"\n',
+            "empty": "# nothing here\n",
+            "contract in block": (
+                "to f:\n if yes:\n  needs yes\n done\ndone\n"
+                "main:\n say 1\ndone\n"),
+            "ambiguous case": (
+                "choice A:\n x\ndone\nchoice B:\n x\ndone\n"
+                "main:\n let v be x\ndone\n"),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, source in bad_programs.items():
+                with self.subTest(name=name):
+                    target = os.path.join(tmp, "bad.hum")
+                    with open(target, "w", encoding="utf-8") as f:
+                        f.write(source)
+                    code, out, _ = self.run_parser(target)
+                    self.assertEqual(code, 1, out)
+                    self.assertTrue(out.startswith("problem: "), out)
 
 
 if __name__ == "__main__":

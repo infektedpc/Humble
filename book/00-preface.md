@@ -148,8 +148,10 @@ The compiler you will use is a bootstrap compiler, written in
 Python, whose job is to prove the language and then be replaced.
 Self-hosting has started: the first piece of a Humble compiler
 written in Humble itself — a lexer, the part that reads a program
-and breaks it into words, numbers and symbols — already exists and
-is tested. The parser and assembly writer come next, and after that
+and breaks it into words, numbers and symbols, and a parser, the
+part that builds the syntax tree — already exist and are tested;
+the parser reads its own source. The assembly writer comes next,
+and after that
 the Humble-written compiler must compile itself and match the
 bootstrap's output byte for byte. You are learning a language that
 is learning to build itself.
