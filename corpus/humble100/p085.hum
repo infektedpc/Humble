@@ -1,0 +1,16 @@
+# Lending then giving a record.
+record Person:
+    name is text
+    age is a number
+done
+
+to introduce a person as Person:
+    give back "this is " + person's name
+done
+
+main:
+    let joel be a Person with name "Joel" and age 40
+    say introduce(lend joel)
+    say joel's age
+    say introduce(give joel)
+done

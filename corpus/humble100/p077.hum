@@ -1,0 +1,29 @@
+# Looking up a score by position, maybe.
+to score_at a place in a scores as list of number:
+    if place is less than 1 or place is more than how many in scores:
+        give back nothing
+    done
+    give back some item place in scores
+done
+
+main:
+    let scores be a list of 70, 85, 92
+    when score_at(2, lend scores) is:
+        some score:
+            say score
+        nothing:
+            say "no such score"
+    done
+    when score_at(9, lend scores) is:
+        some score:
+            say score
+        nothing:
+            say "no such score"
+    done
+    when score_at(0, lend scores) is:
+        some score:
+            say score
+        nothing:
+            say "no such score"
+    done
+done

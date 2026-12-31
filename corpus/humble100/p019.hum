@@ -1,0 +1,15 @@
+# Absolute value promised non-negative.
+to absolute a number:
+    promises the result is at least 0
+    if number is less than 0:
+        give back 0 - number
+    done
+    give back number
+done
+
+main:
+    say absolute(0 - 42)
+    say absolute(17)
+    say absolute(0)
+    say absolute(0 - 1) + absolute(1)
+done

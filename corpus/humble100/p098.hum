@@ -1,0 +1,25 @@
+# Searching the arguments for a wanted word.
+to find a wanted in a words as list of text:
+    repeat with i from 1 to how many in words:
+        if item i in words is wanted:
+            give back some i
+        done
+    done
+    give back nothing
+done
+
+main:
+    let given be the arguments
+    when find("tok", lend given) is:
+        some place:
+            say "tok is argument " + text of place
+        nothing:
+            say "tok not given"
+    done
+    when find("rust", lend given) is:
+        some place:
+            say "rust is argument " + text of place
+        nothing:
+            say "rust not given"
+    done
+done

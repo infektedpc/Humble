@@ -1,0 +1,22 @@
+# Primes up to 30 using a helper task in a range repeat.
+to prime a number:
+    if number is less than 2:
+        give back no
+    done
+    changeable divisor be 2
+    repeat while divisor * divisor is at most number:
+        if number % divisor is 0:
+            give back no
+        done
+        set divisor to divisor + 1
+    done
+    give back yes
+done
+
+main:
+    repeat with n from 2 to 30:
+        if prime(n):
+            say n
+        done
+    done
+done

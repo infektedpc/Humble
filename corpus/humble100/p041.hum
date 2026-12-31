@@ -1,0 +1,17 @@
+# Largest and smallest in a list.
+main:
+    let numbers be a list of 14, 3, 27, 8, 27, 1, 19
+    changeable biggest be the first of numbers
+    changeable smallest be the first of numbers
+    for each number in numbers:
+        if number is more than biggest:
+            set biggest to number
+        done
+        if number is less than smallest:
+            set smallest to number
+        done
+    done
+    say biggest
+    say smallest
+    say biggest - smallest
+done

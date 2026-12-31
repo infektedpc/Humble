@@ -1,0 +1,6 @@
+# Joining all arguments into one line.
+main:
+    say join the arguments with " "
+    say replace "meets" with "and" in join the arguments with " "
+    say how many in the arguments
+done

@@ -1,0 +1,16 @@
+# Inventory records totalling their value.
+record Item:
+    label is text
+    price is a number
+    stock is a number
+done
+
+main:
+    let items be a list of an Item with label "pen" and price 2 and stock 10, an Item with label "book" and price 15 and stock 3, an Item with label "mug" and price 8 and stock 5
+    changeable worth be 0
+    for each entry in items:
+        say entry's label + ": " + text of (entry's price * entry's stock)
+        set worth to worth + entry's price * entry's stock
+    done
+    say worth
+done

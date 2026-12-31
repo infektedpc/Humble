@@ -1,0 +1,10 @@
+# Starts-with, contains and length checks.
+main:
+    let word be "transpiler"
+    say length of word
+    say word starts with "trans"
+    say word starts with "pile"
+    say word contains "pile"
+    say word contains "tok"
+    say word is not empty and length of word is more than 5
+done

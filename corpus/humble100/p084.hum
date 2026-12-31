@@ -1,0 +1,11 @@
+# Lending then giving a list.
+to describe a names as list of text:
+    give back text of (how many in names) + " names, first is " + the first of names
+done
+
+main:
+    let names be a list of "Joel", "Erin", "Angel"
+    say describe(lend names)
+    say how many in names
+    say describe(give names)
+done

@@ -1,0 +1,9 @@
+# Trimming spaces and changing case.
+main:
+    let messy be "   Humble Language   "
+    say trim messy
+    say upper case of trim messy
+    say lower case of trim messy
+    say length of trim messy
+    say length of messy
+done

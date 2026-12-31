@@ -1,0 +1,21 @@
+# A traffic light cycling through its cases.
+choice Light:
+    red
+    green
+    amber
+done
+
+main:
+    changeable light be red
+    repeat 6 times:
+        say light
+        when light is:
+            red:
+                set light to green
+            green:
+                set light to amber
+            amber:
+                set light to red
+        done
+    done
+done

@@ -1,0 +1,8 @@
+# Walking a list of names.
+main:
+    let names be a list of "Joel", "Erin", "Angel"
+    for each name in names:
+        say "hello " + name
+    done
+    say how many in names
+done

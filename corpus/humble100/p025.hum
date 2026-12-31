@@ -1,0 +1,14 @@
+# Greatest common divisor by Euclid's recursion.
+to gcd a first and a second:
+    if second is 0:
+        give back first
+    done
+    give back gcd(second, first % second)
+done
+
+main:
+    say gcd(48, 36)
+    say gcd(17, 5)
+    say gcd(100, 75)
+    say gcd(270, 192)
+done

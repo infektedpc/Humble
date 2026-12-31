@@ -1,0 +1,5 @@
+4
+up
+right
+up
+left

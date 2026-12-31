@@ -1,0 +1,12 @@
+# Empty-list handling and growing from nothing.
+main:
+    changeable todo be an empty list of text
+    say todo is empty
+    say how many in todo
+    add "write corpus" to todo
+    add "transpile it" to todo
+    say todo is empty
+    for each job in todo:
+        say job
+    done
+done

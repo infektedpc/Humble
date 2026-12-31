@@ -1,0 +1,18 @@
+# Average, spread and sorted order of a list of scores.
+main:
+    let scores be a list of 80, 90, 70, 100, 60
+    changeable sum be 0
+    for each score in scores:
+        set sum to sum + score
+    done
+    say sum
+    say sum / how many in scores
+    say how many in scores
+    repeat with value from 0 to 100:
+        for each score in scores:
+            if score is value:
+                say score
+            done
+        done
+    done
+done

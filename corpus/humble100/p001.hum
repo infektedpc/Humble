@@ -1,0 +1,11 @@
+# Precedence, division and remainder.
+main:
+    say 2 + 3 * 4
+    say (2 + 3) * 4
+    say 47 / 6
+    say 47 % 6
+    say 100 - 58 + 9
+    say 6 * 7 - 2
+    say 17 is more than 5
+    say 17 is at most 17
+done

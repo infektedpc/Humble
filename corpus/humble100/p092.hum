@@ -1,0 +1,11 @@
+# Reading a file that is not there fails politely.
+main:
+    let missing be read the file "humble100-p092-missing.txt"
+    when missing is:
+        worked text:
+            say text
+        failed problem:
+            say "could not read, as expected"
+    done
+    say "program carried on"
+done

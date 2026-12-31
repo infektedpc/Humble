@@ -1,0 +1,16 @@
+# The larger of two, then the largest of three.
+to larger a first and a second:
+    promises the result is at least first
+    promises the result is at least second
+    if first is at least second:
+        give back first
+    done
+    give back second
+done
+
+main:
+    say larger(3, 9)
+    say larger(9, 3)
+    say larger(larger(4, 15), 8)
+    say larger(6, 6)
+done

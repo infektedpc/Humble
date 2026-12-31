@@ -1,0 +1,22 @@
+# Division as an outcome instead of a crash.
+to divide a top by a bottom:
+    if bottom is 0:
+        give back failed "cannot divide by zero"
+    done
+    give back worked top / bottom
+done
+
+main:
+    when divide(84, 4) is:
+        worked answer:
+            say answer
+        failed problem:
+            say problem
+    done
+    when divide(84, 0) is:
+        worked answer:
+            say answer
+        failed problem:
+            say problem
+    done
+done

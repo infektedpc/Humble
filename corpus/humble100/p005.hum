@@ -1,0 +1,22 @@
+# Grading bands with otherwise-if chains.
+to grade a score:
+    if score is at least 90:
+        give back "A"
+    otherwise if score is at least 75:
+        give back "B"
+    otherwise if score is at least 60:
+        give back "C"
+    otherwise if score is at least 45:
+        give back "D"
+    otherwise:
+        give back "try again"
+    done
+done
+
+main:
+    say grade(97)
+    say grade(75)
+    say grade(61)
+    say grade(45)
+    say grade(12)
+done

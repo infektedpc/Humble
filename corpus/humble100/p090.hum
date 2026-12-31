@@ -1,0 +1,20 @@
+# Writing joined names, reading and splitting them back.
+main:
+    let names be a list of "Joel", "Erin", "Angel"
+    let written be write join names with "," to the file "humble100-p090.txt"
+    when written is:
+        worked ok:
+            say "written " + text of (how many in names)
+        failed problem:
+            say "could not write"
+    done
+    let contents be read the file "humble100-p090.txt"
+    when contents is:
+        worked text:
+            let returned be split text by ","
+            say how many in returned
+            say join returned with " and "
+        failed problem:
+            say "could not read"
+    done
+done

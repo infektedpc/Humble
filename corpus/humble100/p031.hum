@@ -1,0 +1,9 @@
+# Repeating a fixed number of times, with and without a counter.
+main:
+    repeat 3 times:
+        say "tick"
+    done
+    repeat 4 times as i:
+        say i
+    done
+done

@@ -1,0 +1,29 @@
+# A colour choice handled exhaustively.
+choice Colour:
+    red
+    green
+    blue
+done
+
+main:
+    let favourite be green
+    say favourite
+    when favourite is:
+        red:
+            say "warm"
+        green:
+            say "go"
+        blue:
+            say "calm"
+    done
+    let other be Colour.blue
+    say other
+    when other is:
+        red:
+            say "warm"
+        green:
+            say "go"
+        blue:
+            say "calm"
+    done
+done

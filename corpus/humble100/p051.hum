@@ -1,0 +1,9 @@
+# Splitting a sentence and joining it differently.
+main:
+    let sentence be "  humble programs read like plain english  "
+    let words be split trim sentence by " "
+    say how many in words
+    say the first of words
+    say the last of words
+    say join words with "-"
+done

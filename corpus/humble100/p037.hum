@@ -1,0 +1,14 @@
+# Counting matching pairs across two lists.
+main:
+    let left be a list of 1, 2, 3, 2
+    let right be a list of 2, 2, 5
+    changeable matches be 0
+    for each a in left:
+        for each b in right:
+            if a is b:
+                set matches to matches + 1
+            done
+        done
+    done
+    say matches
+done

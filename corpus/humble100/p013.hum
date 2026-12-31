@@ -1,0 +1,14 @@
+# A greeting that promises its opening word.
+to greet a person:
+    needs person is not empty
+    promises the result starts with "Hello"
+    promises the result contains person
+    give back "Hello, " + person + "!"
+done
+
+main:
+    let name be "Erin"
+    say greet(lend name)
+    say greet("Joel")
+    say greet("Angel")
+done

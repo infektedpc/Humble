@@ -1,0 +1,12 @@
+# Checking a number three ways at once.
+main:
+    let n be 84
+    say n % 2 is 0
+    say n % 3 is 0 and n % 7 is 0
+    say n is more than 50 and n is less than 100
+    say n / 4
+    say n - n / 4 * 4
+    if n % 2 is 0 and n % 5 is not 0:
+        say "even, not a multiple of five"
+    done
+done

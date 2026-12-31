@@ -1,0 +1,24 @@
+# A list of choices, each handled with when.
+choice Direction:
+    north
+    south
+    east
+    west
+done
+
+main:
+    let route be a list of north, east, north, west
+    say how many in route
+    for each step in route:
+        when step is:
+            north:
+                say "up"
+            south:
+                say "down"
+            east:
+                say "right"
+            west:
+                say "left"
+        done
+    done
+done

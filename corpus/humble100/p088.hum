@@ -1,0 +1,12 @@
+# Giving a changeable value away, then reviving the name.
+to shout a word:
+    give back word + "!"
+done
+
+main:
+    changeable word be "first"
+    say shout(give word)
+    set word to "second"
+    say shout(lend word)
+    say word
+done

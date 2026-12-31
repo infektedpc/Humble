@@ -1,0 +1,13 @@
+# Shouting promises an exclamation mark and non-empty text.
+to shout a word as text:
+    needs word is not empty
+    promises the result is not empty
+    promises the result contains "!"
+    give back upper case of word + "!"
+done
+
+main:
+    say shout("humble")
+    say shout("tok")
+    say shout("quiet please")
+done

@@ -1,0 +1,13 @@
+# A person record, read and updated.
+record Person:
+    name is text
+    age is a number
+done
+
+main:
+    changeable joel be a Person with name "Joel" and age 40
+    say joel's name
+    say the age of joel
+    set joel's age to joel's age + 1
+    say joel's age
+done

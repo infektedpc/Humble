@@ -1,0 +1,26 @@
+# A record with a list field and a maybe field.
+record Person:
+    name is text
+    tags is a list of text
+    nickname is maybe text
+done
+
+main:
+    let joel be a Person with name "Joel" and tags a list of "humble", "tok" and nickname nothing
+    let erin be a Person with name "Erin" and tags an empty list of text and nickname some "E"
+    say joel's name
+    say how many in joel's tags
+    say join joel's tags with " and "
+    when joel's nickname is:
+        some short:
+            say short
+        nothing:
+            say "no nickname"
+    done
+    when erin's nickname is:
+        some short:
+            say short
+        nothing:
+            say "no nickname"
+    done
+done

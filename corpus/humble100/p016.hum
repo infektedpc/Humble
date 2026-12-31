@@ -1,0 +1,13 @@
+# Doubling promises growth for positive input.
+to double a number:
+    needs number is more than 0
+    promises the result is more than number
+    promises the result is number * 2
+    give back number + number
+done
+
+main:
+    say double(1)
+    say double(21)
+    say double(double(5))
+done

@@ -1,0 +1,14 @@
+# Summing 1..n and triangular numbers by recursion.
+to sum_to a number:
+    if number is at most 0:
+        give back 0
+    done
+    give back number + sum_to(number - 1)
+done
+
+main:
+    say sum_to(1)
+    say sum_to(10)
+    say sum_to(100)
+    say sum_to(7) + sum_to(3)
+done

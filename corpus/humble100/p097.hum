@@ -1,0 +1,10 @@
+# First and last argument, guarded by the count.
+main:
+    if how many in the arguments is more than 0:
+        say the first of the arguments
+        say the last of the arguments
+    otherwise:
+        say "no arguments"
+    done
+    say how many in the arguments
+done

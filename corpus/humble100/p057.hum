@@ -1,0 +1,13 @@
+# Counting vowels in a word.
+main:
+    let word be "humble language"
+    changeable vowels be 0
+    repeat with i from 1 to length of word:
+        let letter_here be letter i of word
+        if letter_here is "a" or letter_here is "e" or letter_here is "i" or letter_here is "o" or letter_here is "u":
+            set vowels to vowels + 1
+        done
+    done
+    say vowels
+    say length of word
+done

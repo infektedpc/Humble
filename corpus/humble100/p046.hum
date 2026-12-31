@@ -1,0 +1,13 @@
+# Growing a text list and joining it back together.
+main:
+    changeable names be a list of "Joel", "Erin"
+    add "Angel" to names
+    add "Rocky" to names
+    say how many in names
+    say the first of names
+    say item 3 in names
+    say the last of names
+    say join names with ", "
+    say names contains "Erin"
+    say names contains "Nobody"
+done

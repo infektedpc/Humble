@@ -1,0 +1,13 @@
+# Capitalising the first letter of a word.
+to capitalise a word as text:
+    if word is empty:
+        give back word
+    done
+    give back upper case of letter 1 of word + letters 2 to length of word of word
+done
+
+main:
+    say capitalise("humble")
+    say capitalise("tok")
+    say capitalise("a")
+done

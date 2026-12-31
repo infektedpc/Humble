@@ -1,0 +1,13 @@
+# A label with a promised shape.
+to label a word as text:
+    needs word is not empty
+    promises the result starts with "label: "
+    promises the result is not empty
+    give back "label: " + word
+done
+
+main:
+    say label("fragile")
+    say label("this side up")
+    say length of label("x")
+done

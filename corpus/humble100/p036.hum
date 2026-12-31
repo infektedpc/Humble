@@ -1,0 +1,11 @@
+# Doubling until passing a limit.
+main:
+    changeable value be 3
+    changeable steps be 0
+    repeat while value is less than 1000:
+        set value to value * 2
+        set steps to steps + 1
+    done
+    say value
+    say steps
+done

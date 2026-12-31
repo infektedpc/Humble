@@ -1,0 +1,3 @@
+welcome Joel
+name is too short
+name is empty

@@ -1,0 +1,9 @@
+# Shouting each argument and totalling their lengths.
+main:
+    changeable total be 0
+    for each word in the arguments:
+        say upper case of word
+        set total to total + length of word
+    done
+    say total
+done

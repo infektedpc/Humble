@@ -1,0 +1,24 @@
+# Overwriting the same file and reading the newer contents.
+main:
+    let first be write "first version" to the file "humble100-p093.txt"
+    when first is:
+        worked ok:
+            say "wrote first"
+        failed problem:
+            say "could not write"
+    done
+    let second be write "second version, longer" to the file "humble100-p093.txt"
+    when second is:
+        worked ok:
+            say "wrote second"
+        failed problem:
+            say "could not write"
+    done
+    let contents be read the file "humble100-p093.txt"
+    when contents is:
+        worked text:
+            say text
+        failed problem:
+            say "could not read"
+    done
+done

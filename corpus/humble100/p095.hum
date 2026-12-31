@@ -1,0 +1,7 @@
+# Greeting each argument.
+main:
+    say how many in the arguments
+    for each word in the arguments:
+        say "hello " + word
+    done
+done

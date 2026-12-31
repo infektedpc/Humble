@@ -1,0 +1,14 @@
+# Filtering a list down to the values that pass.
+main:
+    let numbers be a list of 3, 12, 7, 20, 1, 15, 9
+    changeable kept be an empty list of number
+    for each number in numbers:
+        if number is at least 10:
+            add number to kept
+        done
+    done
+    say how many in kept
+    for each number in kept:
+        say number
+    done
+done

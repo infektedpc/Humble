@@ -1,0 +1,6 @@
+10
+yes
+no
+yes
+no
+yes

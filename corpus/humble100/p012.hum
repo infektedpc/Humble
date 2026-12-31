@@ -1,0 +1,12 @@
+# Safe division guarded by a needs contract.
+to divide a top by a bottom:
+    needs bottom is not 0
+    promises the result * bottom is at most top
+    give back top / bottom
+done
+
+main:
+    say divide(100, 4)
+    say divide(47, 6)
+    say divide(9, 3)
+done

@@ -1,0 +1,14 @@
+# A maybe value stored, checked and replaced.
+main:
+    changeable nickname as maybe text be nothing
+    say nickname is nothing
+    say nickname is some
+    set nickname to some "Dr"
+    say nickname is some
+    when nickname is:
+        some short:
+            say short
+        nothing:
+            say "none"
+    done
+done

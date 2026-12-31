@@ -1,0 +1,31 @@
+# Withdrawing from an account record a task may change.
+record Account:
+    owner is text
+    balance is a number
+done
+
+to withdraw an amount from a changeable account as Account:
+    needs amount is more than 0
+    if amount is more than account's balance:
+        give back failed "not enough money"
+    done
+    set account's balance to account's balance - amount
+    give back worked account's balance
+done
+
+main:
+    changeable account be an Account with owner "Joel" and balance 100
+    when withdraw(30, account) is:
+        worked balance:
+            say balance
+        failed problem:
+            say problem
+    done
+    when withdraw(500, account) is:
+        worked balance:
+            say balance
+        failed problem:
+            say problem
+    done
+    say account's owner + " has " + text of account's balance
+done

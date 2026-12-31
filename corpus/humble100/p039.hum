@@ -1,0 +1,16 @@
+# Totalling a list passed by lending.
+to total a numbers as list of number:
+    needs how many in numbers is more than 0
+    changeable sum be 0
+    for each number in numbers:
+        set sum to sum + number
+    done
+    give back sum
+done
+
+main:
+    let scores be a list of 10, 20, 12, 8
+    say total(lend scores)
+    say total(a list of 1, 2, 3)
+    say how many in scores
+done

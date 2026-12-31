@@ -1,0 +1,17 @@
+# Writing a file and reading it back.
+main:
+    let written be write "hello from program 089" to the file "humble100-p089.txt"
+    when written is:
+        worked ok:
+            say "written"
+        failed problem:
+            say "could not write"
+    done
+    let contents be read the file "humble100-p089.txt"
+    when contents is:
+        worked text:
+            say text
+        failed problem:
+            say "could not read"
+    done
+done

@@ -1,0 +1,19 @@
+# Truth values deciding a small plan.
+main:
+    let raining be yes
+    let windy be no
+    let has_coat be yes
+    say raining and windy
+    say raining or windy
+    say not windy
+    if raining and has_coat:
+        say "coat on, go out"
+    otherwise:
+        say "stay in"
+    done
+    if windy or not raining:
+        say "kite weather"
+    otherwise:
+        say "no kite today"
+    done
+done

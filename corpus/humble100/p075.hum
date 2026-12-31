@@ -1,0 +1,22 @@
+# The first letter of a word, maybe.
+to opening a word as text:
+    if word is empty:
+        give back nothing
+    done
+    give back some letter 1 of word
+done
+
+main:
+    when opening("humble") is:
+        some start:
+            say start
+        nothing:
+            say "empty"
+    done
+    when opening("") is:
+        some start:
+            say start
+        nothing:
+            say "empty"
+    done
+done

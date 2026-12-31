@@ -1,0 +1,8 @@
+# A small multiplication table from nested ranges.
+main:
+    repeat with row from 1 to 4:
+        repeat with col from 1 to 4:
+            say text of row + "x" + text of col + "=" + text of (row * col)
+        done
+    done
+done

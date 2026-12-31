@@ -1,0 +1,24 @@
+# Comparing choices for equality.
+choice Season:
+    spring
+    summer
+    autumn
+    winter
+done
+
+main:
+    let now be autumn
+    say now is autumn
+    say now is winter
+    say now is not spring
+    when now is:
+        spring:
+            say "plant"
+        summer:
+            say "swim"
+        autumn:
+            say "harvest"
+        winter:
+            say "rest"
+    done
+done

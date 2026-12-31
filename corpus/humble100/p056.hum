@@ -1,0 +1,12 @@
+# Reversing a word letter by letter.
+main:
+    let word be "stressed"
+    changeable reversed be ""
+    changeable i be length of word
+    repeat while i is at least 1:
+        set reversed to reversed + letter i of word
+        set i to i - 1
+    done
+    say reversed
+    say reversed is "desserts"
+done

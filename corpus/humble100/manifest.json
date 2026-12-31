@@ -1,0 +1,1017 @@
+[
+  {
+    "file": "p001.hum",
+    "expected": "expected/p001.txt",
+    "features": [
+      "arithmetic",
+      "comparison"
+    ]
+  },
+  {
+    "file": "p002.hum",
+    "expected": "expected/p002.txt",
+    "features": [
+      "arithmetic",
+      "comparison"
+    ]
+  },
+  {
+    "file": "p003.hum",
+    "expected": "expected/p003.txt",
+    "features": [
+      "comparison",
+      "logic",
+      "truth"
+    ]
+  },
+  {
+    "file": "p004.hum",
+    "expected": "expected/p004.txt",
+    "features": [
+      "logic",
+      "truth",
+      "decision"
+    ]
+  },
+  {
+    "file": "p005.hum",
+    "expected": "expected/p005.txt",
+    "features": [
+      "decision",
+      "comparison",
+      "task"
+    ]
+  },
+  {
+    "file": "p006.hum",
+    "expected": "expected/p006.txt",
+    "features": [
+      "decision",
+      "arithmetic",
+      "text"
+    ]
+  },
+  {
+    "file": "p007.hum",
+    "expected": "expected/p007.txt",
+    "features": [
+      "arithmetic",
+      "changeable",
+      "decision"
+    ]
+  },
+  {
+    "file": "p008.hum",
+    "expected": "expected/p008.txt",
+    "features": [
+      "arithmetic",
+      "comparison",
+      "logic"
+    ]
+  },
+  {
+    "file": "p009.hum",
+    "expected": "expected/p009.txt",
+    "features": [
+      "decision",
+      "text",
+      "comparison"
+    ]
+  },
+  {
+    "file": "p010.hum",
+    "expected": "expected/p010.txt",
+    "features": [
+      "arithmetic",
+      "task",
+      "multi-param"
+    ]
+  },
+  {
+    "file": "p011.hum",
+    "expected": "expected/p011.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-numeric",
+      "multi-param"
+    ]
+  },
+  {
+    "file": "p012.hum",
+    "expected": "expected/p012.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-numeric",
+      "multi-param"
+    ]
+  },
+  {
+    "file": "p013.hum",
+    "expected": "expected/p013.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-text",
+      "ownership-lend"
+    ]
+  },
+  {
+    "file": "p014.hum",
+    "expected": "expected/p014.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-text",
+      "text-case"
+    ]
+  },
+  {
+    "file": "p015.hum",
+    "expected": "expected/p015.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-numeric",
+      "multi-param"
+    ]
+  },
+  {
+    "file": "p016.hum",
+    "expected": "expected/p016.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-numeric"
+    ]
+  },
+  {
+    "file": "p017.hum",
+    "expected": "expected/p017.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-text",
+      "text"
+    ]
+  },
+  {
+    "file": "p018.hum",
+    "expected": "expected/p018.txt",
+    "features": [
+      "task",
+      "multi-param",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p019.hum",
+    "expected": "expected/p019.txt",
+    "features": [
+      "task",
+      "contract-needs",
+      "contract-promises",
+      "contract-numeric",
+      "decision"
+    ]
+  },
+  {
+    "file": "p020.hum",
+    "expected": "expected/p020.txt",
+    "features": [
+      "task",
+      "multi-param",
+      "contract-needs",
+      "contract-promises",
+      "contract-numeric",
+      "decision"
+    ]
+  },
+  {
+    "file": "p021.hum",
+    "expected": "expected/p021.txt",
+    "features": [
+      "recursion",
+      "contract-needs",
+      "task"
+    ]
+  },
+  {
+    "file": "p022.hum",
+    "expected": "expected/p022.txt",
+    "features": [
+      "recursion",
+      "task"
+    ]
+  },
+  {
+    "file": "p023.hum",
+    "expected": "expected/p023.txt",
+    "features": [
+      "recursion",
+      "task",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p024.hum",
+    "expected": "expected/p024.txt",
+    "features": [
+      "recursion",
+      "task",
+      "multi-param",
+      "contract-needs"
+    ]
+  },
+  {
+    "file": "p025.hum",
+    "expected": "expected/p025.txt",
+    "features": [
+      "recursion",
+      "task",
+      "multi-param",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p026.hum",
+    "expected": "expected/p026.txt",
+    "features": [
+      "recursion",
+      "task",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p027.hum",
+    "expected": "expected/p027.txt",
+    "features": [
+      "recursion",
+      "task",
+      "decision"
+    ]
+  },
+  {
+    "file": "p028.hum",
+    "expected": "expected/p028.txt",
+    "features": [
+      "recursion",
+      "task",
+      "text",
+      "text-letter",
+      "multi-param"
+    ]
+  },
+  {
+    "file": "p029.hum",
+    "expected": "expected/p029.txt",
+    "features": [
+      "repeat-range",
+      "changeable",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p030.hum",
+    "expected": "expected/p030.txt",
+    "features": [
+      "repeat-while",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p031.hum",
+    "expected": "expected/p031.txt",
+    "features": [
+      "repeat-times",
+      "text"
+    ]
+  },
+  {
+    "file": "p032.hum",
+    "expected": "expected/p032.txt",
+    "features": [
+      "for-each",
+      "list",
+      "text"
+    ]
+  },
+  {
+    "file": "p033.hum",
+    "expected": "expected/p033.txt",
+    "features": [
+      "nested-loop",
+      "repeat-range",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p034.hum",
+    "expected": "expected/p034.txt",
+    "features": [
+      "nested-loop",
+      "repeat-times",
+      "text"
+    ]
+  },
+  {
+    "file": "p035.hum",
+    "expected": "expected/p035.txt",
+    "features": [
+      "repeat-range",
+      "decision",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p036.hum",
+    "expected": "expected/p036.txt",
+    "features": [
+      "repeat-while",
+      "changeable",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p037.hum",
+    "expected": "expected/p037.txt",
+    "features": [
+      "nested-loop",
+      "for-each",
+      "list",
+      "list-count"
+    ]
+  },
+  {
+    "file": "p038.hum",
+    "expected": "expected/p038.txt",
+    "features": [
+      "repeat-range",
+      "decision",
+      "task",
+      "truth",
+      "repeat-while"
+    ]
+  },
+  {
+    "file": "p039.hum",
+    "expected": "expected/p039.txt",
+    "features": [
+      "list",
+      "for-each",
+      "task",
+      "contract-needs",
+      "ownership-lend"
+    ]
+  },
+  {
+    "file": "p040.hum",
+    "expected": "expected/p040.txt",
+    "features": [
+      "list",
+      "list-count",
+      "for-each",
+      "decision"
+    ]
+  },
+  {
+    "file": "p041.hum",
+    "expected": "expected/p041.txt",
+    "features": [
+      "list",
+      "for-each",
+      "decision",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p042.hum",
+    "expected": "expected/p042.txt",
+    "features": [
+      "list",
+      "list-search",
+      "maybe",
+      "when",
+      "task",
+      "ownership-lend"
+    ]
+  },
+  {
+    "file": "p043.hum",
+    "expected": "expected/p043.txt",
+    "features": [
+      "list",
+      "list-sort",
+      "nested-loop",
+      "for-each"
+    ]
+  },
+  {
+    "file": "p044.hum",
+    "expected": "expected/p044.txt",
+    "features": [
+      "list",
+      "changeable",
+      "repeat-range"
+    ]
+  },
+  {
+    "file": "p045.hum",
+    "expected": "expected/p045.txt",
+    "features": [
+      "list",
+      "list-count",
+      "for-each",
+      "decision"
+    ]
+  },
+  {
+    "file": "p046.hum",
+    "expected": "expected/p046.txt",
+    "features": [
+      "list",
+      "text",
+      "text-join",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p047.hum",
+    "expected": "expected/p047.txt",
+    "features": [
+      "list",
+      "arithmetic",
+      "for-each",
+      "list-sort",
+      "nested-loop"
+    ]
+  },
+  {
+    "file": "p048.hum",
+    "expected": "expected/p048.txt",
+    "features": [
+      "list",
+      "list-count",
+      "nested-loop"
+    ]
+  },
+  {
+    "file": "p049.hum",
+    "expected": "expected/p049.txt",
+    "features": [
+      "list",
+      "repeat-range",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p050.hum",
+    "expected": "expected/p050.txt",
+    "features": [
+      "list",
+      "decision",
+      "text"
+    ]
+  },
+  {
+    "file": "p051.hum",
+    "expected": "expected/p051.txt",
+    "features": [
+      "text",
+      "text-split",
+      "text-join",
+      "text-trim",
+      "list"
+    ]
+  },
+  {
+    "file": "p052.hum",
+    "expected": "expected/p052.txt",
+    "features": [
+      "text",
+      "text-trim",
+      "text-case"
+    ]
+  },
+  {
+    "file": "p053.hum",
+    "expected": "expected/p053.txt",
+    "features": [
+      "text",
+      "text-replace"
+    ]
+  },
+  {
+    "file": "p054.hum",
+    "expected": "expected/p054.txt",
+    "features": [
+      "text",
+      "text-letter",
+      "text-slice"
+    ]
+  },
+  {
+    "file": "p055.hum",
+    "expected": "expected/p055.txt",
+    "features": [
+      "text",
+      "comparison",
+      "logic"
+    ]
+  },
+  {
+    "file": "p056.hum",
+    "expected": "expected/p056.txt",
+    "features": [
+      "text",
+      "text-letter",
+      "repeat-while",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p057.hum",
+    "expected": "expected/p057.txt",
+    "features": [
+      "text",
+      "text-letter",
+      "list-count",
+      "decision"
+    ]
+  },
+  {
+    "file": "p058.hum",
+    "expected": "expected/p058.txt",
+    "features": [
+      "text",
+      "text-split",
+      "for-each",
+      "decision"
+    ]
+  },
+  {
+    "file": "p059.hum",
+    "expected": "expected/p059.txt",
+    "features": [
+      "text",
+      "text-split",
+      "text-letter",
+      "text-case",
+      "for-each"
+    ]
+  },
+  {
+    "file": "p060.hum",
+    "expected": "expected/p060.txt",
+    "features": [
+      "text",
+      "text-case",
+      "text-slice",
+      "text-letter",
+      "task"
+    ]
+  },
+  {
+    "file": "p061.hum",
+    "expected": "expected/p061.txt",
+    "features": [
+      "record",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p062.hum",
+    "expected": "expected/p062.txt",
+    "features": [
+      "record",
+      "task",
+      "ownership-lend",
+      "contract-needs"
+    ]
+  },
+  {
+    "file": "p063.hum",
+    "expected": "expected/p063.txt",
+    "features": [
+      "record",
+      "list",
+      "for-each",
+      "decision"
+    ]
+  },
+  {
+    "file": "p064.hum",
+    "expected": "expected/p064.txt",
+    "features": [
+      "record",
+      "arithmetic",
+      "task",
+      "multi-param"
+    ]
+  },
+  {
+    "file": "p065.hum",
+    "expected": "expected/p065.txt",
+    "features": [
+      "record",
+      "list",
+      "for-each",
+      "arithmetic"
+    ]
+  },
+  {
+    "file": "p066.hum",
+    "expected": "expected/p066.txt",
+    "features": [
+      "record",
+      "list",
+      "maybe",
+      "when"
+    ]
+  },
+  {
+    "file": "p067.hum",
+    "expected": "expected/p067.txt",
+    "features": [
+      "record",
+      "changeable",
+      "changeable-param",
+      "outcome",
+      "when",
+      "task"
+    ]
+  },
+  {
+    "file": "p068.hum",
+    "expected": "expected/p068.txt",
+    "features": [
+      "record",
+      "choice",
+      "when"
+    ]
+  },
+  {
+    "file": "p069.hum",
+    "expected": "expected/p069.txt",
+    "features": [
+      "choice",
+      "when"
+    ]
+  },
+  {
+    "file": "p070.hum",
+    "expected": "expected/p070.txt",
+    "features": [
+      "choice",
+      "when",
+      "task",
+      "decision"
+    ]
+  },
+  {
+    "file": "p071.hum",
+    "expected": "expected/p071.txt",
+    "features": [
+      "choice",
+      "when",
+      "list",
+      "for-each"
+    ]
+  },
+  {
+    "file": "p072.hum",
+    "expected": "expected/p072.txt",
+    "features": [
+      "choice",
+      "when",
+      "task"
+    ]
+  },
+  {
+    "file": "p073.hum",
+    "expected": "expected/p073.txt",
+    "features": [
+      "choice",
+      "when",
+      "comparison"
+    ]
+  },
+  {
+    "file": "p074.hum",
+    "expected": "expected/p074.txt",
+    "features": [
+      "choice",
+      "when",
+      "changeable",
+      "repeat-times"
+    ]
+  },
+  {
+    "file": "p075.hum",
+    "expected": "expected/p075.txt",
+    "features": [
+      "maybe",
+      "when",
+      "task",
+      "text-letter"
+    ]
+  },
+  {
+    "file": "p076.hum",
+    "expected": "expected/p076.txt",
+    "features": [
+      "outcome",
+      "when",
+      "task",
+      "decision"
+    ]
+  },
+  {
+    "file": "p077.hum",
+    "expected": "expected/p077.txt",
+    "features": [
+      "maybe",
+      "when",
+      "list",
+      "list-search",
+      "task"
+    ]
+  },
+  {
+    "file": "p078.hum",
+    "expected": "expected/p078.txt",
+    "features": [
+      "outcome",
+      "when",
+      "task",
+      "text"
+    ]
+  },
+  {
+    "file": "p079.hum",
+    "expected": "expected/p079.txt",
+    "features": [
+      "maybe",
+      "when",
+      "decision",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p080.hum",
+    "expected": "expected/p080.txt",
+    "features": [
+      "outcome",
+      "when",
+      "task",
+      "text",
+      "decision"
+    ]
+  },
+  {
+    "file": "p081.hum",
+    "expected": "expected/p081.txt",
+    "features": [
+      "maybe",
+      "when",
+      "record",
+      "list",
+      "list-search"
+    ]
+  },
+  {
+    "file": "p082.hum",
+    "expected": "expected/p082.txt",
+    "features": [
+      "outcome",
+      "when",
+      "task",
+      "arithmetic",
+      "decision"
+    ]
+  },
+  {
+    "file": "p083.hum",
+    "expected": "expected/p083.txt",
+    "features": [
+      "ownership-lend",
+      "ownership-give",
+      "task",
+      "text"
+    ]
+  },
+  {
+    "file": "p084.hum",
+    "expected": "expected/p084.txt",
+    "features": [
+      "ownership-lend",
+      "ownership-give",
+      "list",
+      "task"
+    ]
+  },
+  {
+    "file": "p085.hum",
+    "expected": "expected/p085.txt",
+    "features": [
+      "ownership-lend",
+      "ownership-give",
+      "record",
+      "task"
+    ]
+  },
+  {
+    "file": "p086.hum",
+    "expected": "expected/p086.txt",
+    "features": [
+      "changeable-param",
+      "list",
+      "task",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p087.hum",
+    "expected": "expected/p087.txt",
+    "features": [
+      "changeable-param",
+      "record",
+      "task",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p088.hum",
+    "expected": "expected/p088.txt",
+    "features": [
+      "ownership-give",
+      "changeable",
+      "task",
+      "text"
+    ]
+  },
+  {
+    "file": "p089.hum",
+    "expected": "expected/p089.txt",
+    "features": [
+      "file-write",
+      "file-read",
+      "outcome",
+      "when"
+    ]
+  },
+  {
+    "file": "p090.hum",
+    "expected": "expected/p090.txt",
+    "features": [
+      "file-write",
+      "file-read",
+      "outcome",
+      "when",
+      "text-split",
+      "text-join",
+      "list"
+    ]
+  },
+  {
+    "file": "p091.hum",
+    "expected": "expected/p091.txt",
+    "features": [
+      "file-write",
+      "file-read",
+      "outcome",
+      "when",
+      "arithmetic",
+      "text"
+    ]
+  },
+  {
+    "file": "p092.hum",
+    "expected": "expected/p092.txt",
+    "features": [
+      "file-read",
+      "outcome",
+      "when"
+    ]
+  },
+  {
+    "file": "p093.hum",
+    "expected": "expected/p093.txt",
+    "features": [
+      "file-write",
+      "file-read",
+      "outcome",
+      "when",
+      "changeable"
+    ]
+  },
+  {
+    "file": "p094.hum",
+    "expected": "expected/p094.txt",
+    "features": [
+      "file-write",
+      "file-read",
+      "outcome",
+      "when",
+      "record",
+      "text"
+    ]
+  },
+  {
+    "file": "p095.hum",
+    "expected": "expected/p095.txt",
+    "features": [
+      "arguments",
+      "for-each",
+      "text"
+    ],
+    "args": [
+      "Joel",
+      "Erin",
+      "Angel"
+    ]
+  },
+  {
+    "file": "p096.hum",
+    "expected": "expected/p096.txt",
+    "features": [
+      "arguments",
+      "text-join",
+      "text-replace",
+      "list"
+    ],
+    "args": [
+      "humble",
+      "meets",
+      "tok"
+    ]
+  },
+  {
+    "file": "p097.hum",
+    "expected": "expected/p097.txt",
+    "features": [
+      "arguments",
+      "decision",
+      "list"
+    ],
+    "args": [
+      "alpha",
+      "beta",
+      "gamma",
+      "delta"
+    ]
+  },
+  {
+    "file": "p098.hum",
+    "expected": "expected/p098.txt",
+    "features": [
+      "arguments",
+      "list-search",
+      "maybe",
+      "when",
+      "task"
+    ],
+    "args": [
+      "humble",
+      "tok",
+      "pluto"
+    ]
+  },
+  {
+    "file": "p099.hum",
+    "expected": "expected/p099.txt",
+    "features": [
+      "arguments",
+      "for-each",
+      "text-case",
+      "arithmetic"
+    ],
+    "args": [
+      "red",
+      "green",
+      "blue"
+    ]
+  },
+  {
+    "file": "p100.hum",
+    "expected": "expected/p100.txt",
+    "features": [
+      "arguments",
+      "repeat-range",
+      "list"
+    ],
+    "args": [
+      "first",
+      "second",
+      "third"
+    ]
+  }
+]

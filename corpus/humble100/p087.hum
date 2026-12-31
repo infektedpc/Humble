@@ -1,0 +1,18 @@
+# A task allowed to change a record field.
+record Counter:
+    label is text
+    hits is a number
+done
+
+to bump a changeable counter as Counter:
+    set counter's hits to counter's hits + 1
+done
+
+main:
+    changeable counter be a Counter with label "visits" and hits 0
+    bump(counter)
+    bump(counter)
+    bump(counter)
+    say counter's label
+    say counter's hits
+done

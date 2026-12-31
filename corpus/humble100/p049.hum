@@ -1,0 +1,8 @@
+# Pairwise sums of two lists by position.
+main:
+    let left be a list of 1, 2, 3, 4
+    let right be a list of 10, 20, 30, 40
+    repeat with i from 1 to how many in left:
+        say item i in left + item i in right
+    done
+done

@@ -1,0 +1,25 @@
+# Writing a record summary to a file and reading it back.
+record Person:
+    name is text
+    age is a number
+done
+
+main:
+    let joel be a Person with name "Joel" and age 40
+    let summary be joel's name + " is " + text of joel's age
+    let written be write summary to the file "humble100-p094.txt"
+    when written is:
+        worked ok:
+            say "written"
+        failed problem:
+            say "could not write"
+    done
+    let contents be read the file "humble100-p094.txt"
+    when contents is:
+        worked text:
+            say text
+            say text starts with "Joel"
+        failed problem:
+            say "could not read"
+    done
+done

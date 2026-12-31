@@ -1,0 +1,16 @@
+# Collatz steps until reaching one.
+to collatz a number:
+    if number is 1:
+        give back 0
+    done
+    if number % 2 is 0:
+        give back 1 + collatz(number / 2)
+    done
+    give back 1 + collatz(number * 3 + 1)
+done
+
+main:
+    say collatz(1)
+    say collatz(6)
+    say collatz(27)
+done

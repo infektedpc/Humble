@@ -1,0 +1,18 @@
+# Reversing text recursively, one letter at a time.
+to backwards_from a word as text and a place:
+    if place is less than 1:
+        give back ""
+    done
+    give back letter place of word + backwards_from(lend word, place - 1)
+done
+
+to backwards a word as text:
+    give back backwards_from(lend word, length of word)
+done
+
+main:
+    say backwards("humble")
+    say backwards("racecar")
+    say backwards("ab")
+    say backwards("x")
+done

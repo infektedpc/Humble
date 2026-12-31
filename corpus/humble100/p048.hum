@@ -1,0 +1,20 @@
+# Counting how often one value appears, and duplicates overall.
+main:
+    let numbers be a list of 2, 5, 2, 8, 5, 2, 9
+    changeable twos be 0
+    for each number in numbers:
+        if number is 2:
+            set twos to twos + 1
+        done
+    done
+    say twos
+    changeable pairs be 0
+    repeat with i from 1 to how many in numbers:
+        repeat with j from 1 to how many in numbers:
+            if i is less than j and item i in numbers is item j in numbers:
+                set pairs to pairs + 1
+            done
+        done
+    done
+    say pairs
+done

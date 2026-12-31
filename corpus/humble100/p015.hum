@@ -1,0 +1,16 @@
+# A percentage that promises to stay within bounds.
+to percent a part and a whole:
+    needs whole is more than 0
+    needs part is at least 0
+    needs part is at most whole
+    promises the result is at least 0
+    promises the result is at most 100
+    give back part * 100 / whole
+done
+
+main:
+    say percent(1, 4)
+    say percent(3, 4)
+    say percent(50, 50)
+    say percent(0, 9)
+done

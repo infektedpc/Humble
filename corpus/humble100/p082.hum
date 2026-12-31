@@ -1,0 +1,30 @@
+# Square-root-ish check: exact roots only, as an outcome.
+to exact_root a number:
+    repeat with guess from 0 to 20:
+        if guess * guess is number:
+            give back worked guess
+        done
+    done
+    give back failed "no exact root up to 20"
+done
+
+main:
+    when exact_root(144) is:
+        worked root:
+            say root
+        failed problem:
+            say problem
+    done
+    when exact_root(50) is:
+        worked root:
+            say root
+        failed problem:
+            say problem
+    done
+    when exact_root(0) is:
+        worked root:
+            say root
+        failed problem:
+            say problem
+    done
+done

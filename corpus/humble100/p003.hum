@@ -1,0 +1,11 @@
+# Symbol comparisons mixed with word comparisons.
+main:
+    say 10 == 10
+    say 10 != 9
+    say 7 > 12
+    say 7 <= 7
+    say 7 >= 8
+    say 3 < 4 and 9 is more than 2
+    say 3 is 4 or 9 is 9
+    say not (5 is 5)
+done

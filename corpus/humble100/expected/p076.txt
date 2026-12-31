@@ -1,0 +1,2 @@
+21
+cannot divide by zero

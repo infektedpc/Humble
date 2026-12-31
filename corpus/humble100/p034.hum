@@ -1,0 +1,10 @@
+# Building rows of stars with nested repeats.
+main:
+    repeat with row from 1 to 5:
+        changeable line be ""
+        repeat row times:
+            set line to line + "*"
+        done
+        say line
+    done
+done

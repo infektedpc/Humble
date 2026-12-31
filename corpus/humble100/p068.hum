@@ -1,0 +1,25 @@
+# A record whose field is a choice.
+choice Size:
+    small
+    medium
+    large
+done
+
+record Shirt:
+    colour is text
+    size is Size
+done
+
+main:
+    let shirt be a Shirt with colour "blue" and size large
+    say shirt's colour
+    say shirt's size
+    when shirt's size is:
+        small:
+            say "snug"
+        medium:
+            say "regular"
+        large:
+            say "roomy"
+    done
+done

@@ -1,0 +1,31 @@
+# Validating a name as an outcome.
+to check_name a name as text:
+    if name is empty:
+        give back failed "name is empty"
+    done
+    if length of name is less than 2:
+        give back failed "name is too short"
+    done
+    give back worked "welcome " + name
+done
+
+main:
+    when check_name("Joel") is:
+        worked greeting:
+            say greeting
+        failed problem:
+            say problem
+    done
+    when check_name("J") is:
+        worked greeting:
+            say greeting
+        failed problem:
+            say problem
+    done
+    when check_name("") is:
+        worked greeting:
+            say greeting
+        failed problem:
+            say problem
+    done
+done

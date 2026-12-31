@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""tok2humble program.tok [-o program.hum] — Tok to Humble transpiler."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cross import TranspileError, tok2humble  # noqa: E402
+
+
+def main(argv):
+    args = [a for a in argv[1:] if a != "-o"]
+    out_path = None
+    if "-o" in argv:
+        out_path = argv[argv.index("-o") + 1]
+        args = [a for a in args if a != out_path]
+    if len(args) != 1:
+        print("usage: tok2humble program.tok [-o program.hum]", file=sys.stderr)
+        return 2
+    path = args[0]
+    try:
+        source = open(path).read()
+        hum = tok2humble(source)
+    except (OSError, TranspileError) as err:
+        print(f"tok2humble: {err}", file=sys.stderr)
+        return 1
+    if out_path:
+        open(out_path, "w").write(hum)
+    else:
+        sys.stdout.write(hum)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

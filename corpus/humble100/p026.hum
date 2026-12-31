@@ -1,0 +1,14 @@
+# Digit sum by recursion on division and remainder.
+to digit_sum a number:
+    if number is less than 10:
+        give back number
+    done
+    give back number % 10 + digit_sum(number / 10)
+done
+
+main:
+    say digit_sum(7)
+    say digit_sum(12345)
+    say digit_sum(999)
+    say digit_sum(1000000)
+done

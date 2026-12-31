@@ -1,0 +1,20 @@
+# Writing a computed number as text and reading it back.
+main:
+    let answer be 6 * 7
+    let written be write "the answer is " + text of answer to the file "humble100-p091.txt"
+    when written is:
+        worked ok:
+            say "written"
+        failed problem:
+            say "could not write"
+    done
+    let contents be read the file "humble100-p091.txt"
+    when contents is:
+        worked text:
+            say text
+            say length of text
+            say text contains "42"
+        failed problem:
+            say "could not read"
+    done
+done

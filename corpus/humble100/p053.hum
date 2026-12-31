@@ -1,0 +1,7 @@
+# Replacing words inside text.
+main:
+    let sentence be "the cat sat with another cat"
+    say replace "cat" with "dog" in sentence
+    say replace "sat" with "slept" in sentence
+    say replace "zebra" with "horse" in sentence
+done

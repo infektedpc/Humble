@@ -1,0 +1,10 @@
+# Initials from a full name.
+main:
+    let parts be split "joel alan horrell" by " "
+    changeable initials be ""
+    for each part in parts:
+        set initials to initials + upper case of letter 1 of part
+    done
+    say initials
+    say how many in parts
+done

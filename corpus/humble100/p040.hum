@@ -1,0 +1,17 @@
+# Counting evens, odds and big values.
+main:
+    let numbers be a list of 4, 7, 10, 15, 22, 9, 30
+    changeable evens be 0
+    changeable big be 0
+    for each number in numbers:
+        if number % 2 is 0:
+            set evens to evens + 1
+        done
+        if number is more than 12:
+            set big to big + 1
+        done
+    done
+    say evens
+    say how many in numbers - evens
+    say big
+done

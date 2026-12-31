@@ -1,0 +1,10 @@
+# Letters and slices, counting from one.
+main:
+    let word be "humble"
+    say letter 1 of word
+    say letter 3 of word
+    say the first letter of word
+    say the last letter of word
+    say letters 2 to 4 of word
+    say letters 1 to 3 of word + letters 4 to 6 of word
+done

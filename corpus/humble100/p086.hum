@@ -1,0 +1,12 @@
+# A task allowed to add to the caller's list.
+to add_pair a changeable names as list of text:
+    add "Angel" to names
+    add "Rocky" to names
+done
+
+main:
+    changeable names be a list of "Joel", "Erin"
+    add_pair(names)
+    say how many in names
+    say join names with ", "
+done

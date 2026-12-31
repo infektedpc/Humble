@@ -1,0 +1,16 @@
+# A task that reads a lent record.
+record Book:
+    title is text
+    pages is a number
+done
+
+to describe a book as Book:
+    needs book's pages is more than 0
+    give back book's title + " has " + text of book's pages + " pages"
+done
+
+main:
+    let guide be a Book with title "Humble Guide" and pages 212
+    say describe(lend guide)
+    say guide's title
+done

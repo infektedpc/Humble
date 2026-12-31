@@ -1,0 +1,33 @@
+# A task returning a choice based on temperature.
+choice Weather:
+    freezing
+    mild
+    hot
+done
+
+to feel a degrees:
+    if degrees is at most 0:
+        give back freezing
+    otherwise if degrees is at most 25:
+        give back mild
+    otherwise:
+        give back hot
+    done
+done
+
+main:
+    repeat with degrees from 0 - 5 to 35:
+        if degrees % 10 is 5 or degrees is 0 or degrees is 0 - 5:
+            say degrees
+            say feel(degrees)
+        done
+    done
+    when feel(30) is:
+        freezing:
+            say "coat"
+        mild:
+            say "jumper"
+        hot:
+            say "shade"
+    done
+done

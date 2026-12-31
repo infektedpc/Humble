@@ -1,0 +1,13 @@
+# Comparing text for equality and emptiness.
+main:
+    let answer be "humble"
+    say answer is "humble"
+    say answer is not "tok"
+    say answer is empty
+    say "" is empty
+    if answer is "humble":
+        say "correct"
+    otherwise:
+        say "wrong"
+    done
+done

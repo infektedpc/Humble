@@ -1,0 +1,24 @@
+# Points and Manhattan distance.
+record Point:
+    x is a number
+    y is a number
+done
+
+to distance a first as Point and a second as Point:
+    changeable across be first's x - second's x
+    if across is less than 0:
+        set across to 0 - across
+    done
+    changeable down be first's y - second's y
+    if down is less than 0:
+        set down to 0 - down
+    done
+    give back across + down
+done
+
+main:
+    let home be a Point with x 2 and y 3
+    let shop be a Point with x 7 and y 1
+    say distance(lend home, lend shop)
+    say home's x + shop's y
+done

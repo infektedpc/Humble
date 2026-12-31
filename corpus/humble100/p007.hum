@@ -1,0 +1,15 @@
+# A changeable balance updated step by step.
+main:
+    changeable balance be 120
+    set balance to balance - 35
+    say balance
+    set balance to balance + 18
+    say balance
+    set balance to balance / 3
+    say balance
+    if balance is more than 30:
+        say "comfortable"
+    otherwise:
+        say "tight"
+    done
+done

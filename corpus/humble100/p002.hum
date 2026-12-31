@@ -1,0 +1,10 @@
+# Negative values built by subtraction; division truncates toward zero.
+main:
+    let debt be 0 - 23
+    say debt
+    say debt / 5
+    say debt % 5
+    say debt is less than 0
+    say debt + 23
+    say (0 - 8) * (0 - 3)
+done

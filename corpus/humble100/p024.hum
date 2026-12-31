@@ -1,0 +1,15 @@
+# Powers by recursion.
+to power a base to an exponent:
+    needs exponent is at least 0
+    if exponent is 0:
+        give back 1
+    done
+    give back base * power(base, exponent - 1)
+done
+
+main:
+    say power(2, 10)
+    say power(3, 4)
+    say power(5, 0)
+    say power(10, 3)
+done

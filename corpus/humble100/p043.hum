@@ -1,0 +1,15 @@
+# Counting sort: print each value as often as it appears.
+main:
+    let numbers be a list of 5, 2, 9, 2, 7, 5, 1, 9, 2
+    changeable sorted be an empty list of number
+    repeat with value from 0 to 9:
+        for each number in numbers:
+            if number is value:
+                add number to sorted
+            done
+        done
+    done
+    for each number in sorted:
+        say number
+    done
+done

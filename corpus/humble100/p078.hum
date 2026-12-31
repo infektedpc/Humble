@@ -1,0 +1,24 @@
+# Parsing a known word into a number, as an outcome.
+to parse a word as text:
+    if word is "42":
+        give back worked 42
+    otherwise if word is "7":
+        give back worked 7
+    done
+    give back failed "not a number I know: " + word
+done
+
+main:
+    when parse("42") is:
+        worked number:
+            say number
+        failed problem:
+            say problem
+    done
+    when parse("banana") is:
+        worked number:
+            say number
+        failed problem:
+            say problem
+    done
+done

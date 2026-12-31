@@ -10,6 +10,7 @@
 - [Assembly output](assembly-output.md)
 - [Compiler internals](compiler-internals.md)
 - [Self-hosting](self-hosting.md)
+- [Tok ↔ Humble transpilers](transpilers.md)
 - [Roadmap](roadmap.md)
 - [FAQ](faq.md)
 - [Contributing](contributing.md)

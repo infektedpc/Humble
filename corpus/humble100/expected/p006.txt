@@ -1,0 +1,5 @@
+free
+child 6
+adult 12
+senior 8
+senior 8

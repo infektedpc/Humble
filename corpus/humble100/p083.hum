@@ -1,0 +1,11 @@
+# Lending keeps a value; giving hands it over.
+to shout a word:
+    give back word + "!"
+done
+
+main:
+    let name be "humble"
+    say shout(lend name)
+    say name
+    say shout(give name)
+done

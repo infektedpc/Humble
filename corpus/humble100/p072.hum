@@ -1,0 +1,26 @@
+# Order status moving through its cases.
+choice Status:
+    placed
+    packed
+    shipped
+    delivered
+done
+
+to describe a status as Status:
+    when status is:
+        placed:
+            give back "we have your order"
+        packed:
+            give back "in a box"
+        shipped:
+            give back "on its way"
+        delivered:
+            give back "at your door"
+    done
+done
+
+main:
+    say describe(placed)
+    say describe(shipped)
+    say describe(delivered)
+done

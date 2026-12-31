@@ -1,0 +1,15 @@
+# Reversing a list by walking it backwards.
+main:
+    let numbers be a list of 10, 20, 30, 40
+    changeable reversed be an empty list of number
+    changeable i be how many in numbers
+    repeat while i is at least 1:
+        add item i in numbers to reversed
+        set i to i - 1
+    done
+    for each number in reversed:
+        say number
+    done
+    say the first of reversed
+    say the last of reversed
+done

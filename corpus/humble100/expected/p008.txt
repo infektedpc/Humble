@@ -1,0 +1,6 @@
+yes
+yes
+yes
+21
+0
+even, not a multiple of five

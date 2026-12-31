@@ -1,0 +1,20 @@
+# Clamping a value inside a range, promised both ways.
+to clamp a value and a low and a high:
+    needs low is at most high
+    promises the result is at least low
+    promises the result is at most high
+    if value is less than low:
+        give back low
+    done
+    if value is more than high:
+        give back high
+    done
+    give back value
+done
+
+main:
+    say clamp(5, 1, 10)
+    say clamp(0 - 3, 1, 10)
+    say clamp(99, 1, 10)
+    say clamp(7, 7, 7)
+done

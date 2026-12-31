@@ -1,0 +1,25 @@
+# Searching text in a list; the answer is a maybe position.
+to find a wanted in a names as list of text:
+    repeat with i from 1 to how many in names:
+        if item i in names is wanted:
+            give back some i
+        done
+    done
+    give back nothing
+done
+
+main:
+    let names be a list of "Joel", "Erin", "Angel", "Rocky"
+    when find("Angel", lend names) is:
+        some place:
+            say "Angel is number " + text of place
+        nothing:
+            say "Angel is not there"
+    done
+    when find("Nobody", lend names) is:
+        some place:
+            say "Nobody is number " + text of place
+        nothing:
+            say "Nobody is not there"
+    done
+done

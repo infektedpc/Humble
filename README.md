@@ -97,6 +97,10 @@ comments say what the Humble lines meant.
   assembly output, compiler internals, self-hosting, roadmap, FAQ.
 - [Examples](examples/README.md) — 35 runnable programs, each one
   a test with its exact output recorded.
+- [Tok ↔ Humble transpilers](docs/transpilers.md) —
+  `./tools/humble2tok` and `./tools/tok2humble`, contracts intact
+  both ways; all 35 examples and the 100-program corpus
+  (`corpus/humble100/`) round-trip with exact output.
 - [Wiki pages](wiki/Home.md) — ready to publish to the repository
   wiki; see [wiki/PUBLISHING.md](wiki/PUBLISHING.md).
 - [SPEC.md](SPEC.md) — specification, Rust and Rattle mapping

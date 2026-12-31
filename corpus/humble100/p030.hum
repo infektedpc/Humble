@@ -1,0 +1,9 @@
+# Countdown with a while repeat.
+main:
+    changeable count be 5
+    repeat while count is more than 0:
+        say count
+        set count to count - 1
+    done
+    say "lift off"
+done

@@ -1,0 +1,13 @@
+-5
+freezing
+0
+freezing
+5
+mild
+15
+mild
+25
+mild
+35
+hot
+shade

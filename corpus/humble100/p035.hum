@@ -1,0 +1,14 @@
+# Fizz-buzz style decisions inside a range repeat.
+main:
+    repeat with n from 1 to 15:
+        if n % 15 is 0:
+            say "fizzbuzz"
+        otherwise if n % 3 is 0:
+            say "fizz"
+        otherwise if n % 5 is 0:
+            say "buzz"
+        otherwise:
+            say n
+        done
+    done
+done
