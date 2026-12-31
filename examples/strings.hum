@@ -1,0 +1,12 @@
+# Building messages out of text and numbers.
+main:
+    let name be "Joel"
+    let age be 40
+    say "Hello, " + name + "!"
+    say name + " is " + text of age
+    say length of name
+    say name starts with "Jo"
+    say name contains "oe"
+    say upper case of name
+    say lower case of "HUMBLE"
+done

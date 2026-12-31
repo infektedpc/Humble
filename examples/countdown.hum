@@ -1,0 +1,12 @@
+# Changeable values, a while-style repeat, and a counted repeat.
+main:
+    changeable count be 3
+    repeat while count is more than 0:
+        say count
+        set count to count - 1
+    done
+    say "Lift off!"
+    repeat 2 times:
+        say "again"
+    done
+done

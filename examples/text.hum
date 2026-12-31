@@ -1,0 +1,14 @@
+# Fuller text work. Letters count from 1, like list items.
+main:
+    let word be "  humble  "
+    say trim word
+    say upper case of trim word
+    say lower case of "LOUD"
+    say letter 1 of "humble"
+    say the last letter of "humble"
+    say letters 2 to 4 of "humble"
+    let parts be split "Joel,Erin,Angel" by ","
+    say how many in parts
+    say join parts with " and "
+    say replace "cat" with "dog" in "cat and cat"
+done

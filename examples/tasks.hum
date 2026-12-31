@@ -1,0 +1,19 @@
+# Tasks are named pieces of work. They take values and give one back.
+to double a number:
+    give back number * 2
+done
+
+to area a width and a height:
+    give back width * height
+done
+
+to shout a word as text:
+    give back upper case of word + "!"
+done
+
+main:
+    say double(21)
+    say area(6, 7)
+    say shout("humble")
+    say double(double(5))
+done

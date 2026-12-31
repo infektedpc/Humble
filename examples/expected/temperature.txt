@@ -1,0 +1,6 @@
+0C is 32F
+20C is 68F
+40C is 104F
+60C is 140F
+80C is 176F
+100C is 212F

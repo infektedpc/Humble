@@ -1,0 +1,26 @@
+# Records bundle named fields together, like a form with labelled boxes.
+record Person:
+    name is text
+    age is a number
+    tags is a list of text
+    nickname is maybe text
+done
+
+to greet a person:
+    needs person's age is at least 0
+    say "Hello, " + person's name
+done
+
+main:
+    changeable joel be a Person with name "Joel" and age 40 and tags a list of "humble", "tok" and nickname nothing
+    say joel's name
+    say the age of joel
+    set joel's age to 41
+    say joel's age
+    greet(lend joel)
+    let people be a list of joel, a Person with name "Erin" and age 39 and tags an empty list of text and nickname some "E"
+    for each person in people:
+        say person's name
+        say how many in person's tags
+    done
+done

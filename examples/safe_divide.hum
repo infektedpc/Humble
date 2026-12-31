@@ -1,0 +1,14 @@
+# The contract says the bottom number may not be zero.
+# The first call is proven safe at compile time. The second call uses a
+# changeable value, so the compiler inserts a run-time check instead --
+# it never silently skips a contract it cannot prove.
+to divide a top by a bottom:
+    needs bottom is not 0
+    give back top / bottom
+done
+
+main:
+    say divide(10, 2)
+    changeable bottom be 4
+    say divide(10, bottom)
+done

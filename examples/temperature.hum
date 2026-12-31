@@ -1,0 +1,12 @@
+# Celsius to Fahrenheit. Numbers are whole, so answers are whole too.
+to fahrenheit a celsius:
+    give back celsius * 9 / 5 + 32
+done
+
+main:
+    repeat with celsius from 0 to 100:
+        if celsius % 20 is 0:
+            say text of celsius + "C is " + text of fahrenheit(celsius) + "F"
+        done
+    done
+done

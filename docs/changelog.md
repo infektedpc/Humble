@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.3.0
+
+- Records with named, kind-checked fields; `joel's name` reading.
+- Modules: `use "file.hum"`, cycles and clashes as plain errors.
+- `the arguments`, `text of` a number or truth, changeable
+  parameters, the `\r` escape.
+- Stage 1 started: `selfhost/lexer.hum`, a lexer written in
+  Humble, compiled by stage 0 and tested exactly.
+- Fixed a parser bug the lexer exposed: a nested `if` closed by
+  `done` no longer steals an outer `otherwise`.
+
+## 0.2.0
+
+- Lists counting from 1, bounds-checked, `for each`.
+- Fuller text: letters, slices, split/join, case, trim, replace.
+- Choices, maybe and outcome with exhaustive `when`.
+- File reading and writing as outcomes; never crashes.
+
+## 0.1.0
+
+- First core: tasks, `let`/`changeable`, decisions, repeats,
+  `needs`/`promises` contracts (proved or checked, never skipped),
+  `lend`/`give` ownership, checked division and overflow,
+  plain-English errors, commented x86-64 assembly output.

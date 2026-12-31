@@ -1,0 +1,14 @@
+# Counting the words in a sentence, and finding the longest.
+main:
+    let sentence be "humble programs read like plain english"
+    let words be split sentence by " "
+    say how many in words
+    changeable longest be ""
+    for each word in words:
+        if length of word is more than length of longest:
+            set longest to word
+        done
+    done
+    say longest
+    say length of longest
+done

@@ -1,0 +1,13 @@
+# Arithmetic reads the way you would say it. Division gives a whole
+# number, and % gives what is left over.
+main:
+    say 2 + 3 * 4
+    say (2 + 3) * 4
+    say 17 / 5
+    say 17 % 5
+    say 100 - 58
+    say 6 * 7
+    say 0 - 7
+    say 10 is more than 5
+    say 10 is at most 10
+done

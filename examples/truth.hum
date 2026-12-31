@@ -1,0 +1,13 @@
+# Truth values are yes and no, and they combine with and, or, not.
+main:
+    let raining be yes
+    let cold be no
+    say raining
+    say cold
+    say raining and cold
+    say raining or cold
+    say not raining
+    if raining and not cold:
+        say "take an umbrella"
+    done
+done

@@ -1,0 +1,150 @@
+[
+  {
+    "file": "arguments.hum",
+    "expected": "expected/arguments.txt",
+    "args": [
+      "Joel",
+      "Erin"
+    ]
+  },
+  {
+    "file": "bank_account.hum",
+    "expected": "expected/bank_account.txt"
+  },
+  {
+    "file": "choices.hum",
+    "expected": "expected/choices.txt"
+  },
+  {
+    "file": "contracts.hum",
+    "expected": "expected/contracts.txt"
+  },
+  {
+    "file": "countdown.hum",
+    "expected": "expected/countdown.txt"
+  },
+  {
+    "file": "decisions.hum",
+    "expected": "expected/decisions.txt"
+  },
+  {
+    "file": "fibonacci.hum",
+    "expected": "expected/fibonacci.txt"
+  },
+  {
+    "file": "files.hum",
+    "expected": "expected/files.txt"
+  },
+  {
+    "file": "fizzbuzz.hum",
+    "expected": "expected/fizzbuzz.txt"
+  },
+  {
+    "file": "greet.hum",
+    "expected": "expected/greet.txt"
+  },
+  {
+    "file": "greetings.hum",
+    "module_only": true
+  },
+  {
+    "file": "guessing_game.hum",
+    "expected": "expected/guessing_game.txt"
+  },
+  {
+    "file": "hello.hum",
+    "expected": "expected/hello.txt"
+  },
+  {
+    "file": "lexer_demo.hum",
+    "expected": "expected/lexer_demo.txt"
+  },
+  {
+    "file": "lists.hum",
+    "expected": "expected/lists.txt"
+  },
+  {
+    "file": "math.hum",
+    "expected": "expected/math.txt"
+  },
+  {
+    "file": "maybe_outcome.hum",
+    "expected": "expected/maybe_outcome.txt"
+  },
+  {
+    "file": "multiplication_table.hum",
+    "expected": "expected/multiplication_table.txt"
+  },
+  {
+    "file": "ownership.hum",
+    "expected": "expected/ownership.txt"
+  },
+  {
+    "file": "palindrome.hum",
+    "expected": "expected/palindrome.txt"
+  },
+  {
+    "file": "people.hum",
+    "expected": "expected/people.txt"
+  },
+  {
+    "file": "primes.hum",
+    "expected": "expected/primes.txt"
+  },
+  {
+    "file": "records.hum",
+    "expected": "expected/records.txt"
+  },
+  {
+    "file": "recursion.hum",
+    "expected": "expected/recursion.txt"
+  },
+  {
+    "file": "repeats.hum",
+    "expected": "expected/repeats.txt"
+  },
+  {
+    "file": "safe_divide.hum",
+    "expected": "expected/safe_divide.txt"
+  },
+  {
+    "file": "searching.hum",
+    "expected": "expected/searching.txt"
+  },
+  {
+    "file": "sorting.hum",
+    "expected": "expected/sorting.txt"
+  },
+  {
+    "file": "strings.hum",
+    "expected": "expected/strings.txt"
+  },
+  {
+    "file": "tasks.hum",
+    "expected": "expected/tasks.txt"
+  },
+  {
+    "file": "temperature.hum",
+    "expected": "expected/temperature.txt"
+  },
+  {
+    "file": "text.hum",
+    "expected": "expected/text.txt"
+  },
+  {
+    "file": "todo_list.hum",
+    "expected": "expected/todo_list.txt"
+  },
+  {
+    "file": "truth.hum",
+    "expected": "expected/truth.txt"
+  },
+  {
+    "file": "using_modules.hum",
+    "expected": "expected/using_modules.txt"
+  },
+  {
+    "file": "word_count.hum",
+    "expected": "expected/word_count.txt"
+  }
+]

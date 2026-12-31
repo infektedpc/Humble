@@ -1,0 +1,19 @@
+# Choosing with if, otherwise if, and otherwise.
+to grade a score:
+    if score is at least 90:
+        give back "A"
+    otherwise if score is at least 80:
+        give back "B"
+    otherwise if score is at least 70:
+        give back "C"
+    otherwise:
+        give back "keep practising"
+    done
+done
+
+main:
+    say grade(95)
+    say grade(84)
+    say grade(71)
+    say grade(50)
+done

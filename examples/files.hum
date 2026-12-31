@@ -1,0 +1,25 @@
+# Reading and writing files gives an outcome: worked value, or
+# failed reason. It never crashes the program.
+main:
+    let written be write "hello from Humble" to the file "humble-example.txt"
+    when written is:
+        worked ok:
+            say "written"
+        failed problem:
+            say "could not write: " + problem
+    done
+    let contents be read the file "humble-example.txt"
+    when contents is:
+        worked text:
+            say text
+        failed problem:
+            say "could not read: " + problem
+    done
+    let missing be read the file "no-such-file-here.txt"
+    when missing is:
+        worked text:
+            say text
+        failed problem:
+            say "could not read: " + problem
+    done
+done

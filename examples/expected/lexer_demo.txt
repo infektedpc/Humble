@@ -1,0 +1,2 @@
+The Humble lexer, written in Humble, lives in selfhost/lexer.hum
+Try: ./humble run selfhost/lexer.hum -- examples/hello.hum

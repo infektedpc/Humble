@@ -1,0 +1,4 @@
+# The smallest Humble program.
+main:
+    say "Hello, world!"
+done

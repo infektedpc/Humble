@@ -1,0 +1,11 @@
+# module-only: used by using_modules.hum, no main: of its own.
+# A file other programs can use. It has no main: of its own.
+record Person:
+    name is text
+    age is a number
+done
+
+to greet a person:
+    needs person's age is at least 0
+    give back "Hello, " + person's name
+done

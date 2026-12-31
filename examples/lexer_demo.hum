@@ -1,0 +1,6 @@
+# Stage 1 has started: the compiler is being written in Humble.
+# The lexer already exists. Run it on any example like this:
+main:
+    say "The Humble lexer, written in Humble, lives in selfhost/lexer.hum"
+    say "Try: ./humble run selfhost/lexer.hum -- examples/hello.hum"
+done

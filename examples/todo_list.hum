@@ -1,0 +1,9 @@
+# A to-do list you can add to, printed with numbers like a person would.
+main:
+    changeable jobs be a list of "write the docs", "test the examples"
+    add "ship Humble" to jobs
+    say how many in jobs
+    repeat with i from 1 to how many in jobs:
+        say text of i + ". " + item i in jobs
+    done
+done

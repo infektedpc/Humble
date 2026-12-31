@@ -1,0 +1,42 @@
+# Maybe is some value or nothing. Outcome is worked value or
+# failed reason. When must look at every case.
+to opening a word as text:
+    if word is empty:
+        give back nothing
+    done
+    give back some letter 1 of word
+done
+
+to parse a word as text:
+    if word is "42":
+        give back worked 42
+    done
+    give back failed "not a number I know: " + word
+done
+
+main:
+    when opening("humble") is:
+        some start:
+            say start
+        nothing:
+            say "empty"
+    done
+    when opening("") is:
+        some start:
+            say start
+        nothing:
+            say "empty"
+    done
+    when parse("42") is:
+        worked number:
+            say number
+        failed problem:
+            say problem
+    done
+    when parse("banana") is:
+        worked number:
+            say number
+        failed problem:
+            say problem
+    done
+done

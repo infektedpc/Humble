@@ -1,0 +1,21 @@
+# Lists hold one kind of value. Items count from 1, like people count.
+to total a numbers as list of number:
+    needs how many in numbers is more than 0
+    changeable sum be 0
+    for each number in numbers:
+        set sum to sum + number
+    done
+    give back sum
+done
+
+main:
+    changeable names be a list of "Joel", "Erin"
+    add "Angel" to names
+    say how many in names
+    say the first of names
+    say item 2 in names
+    for each name in names:
+        say name
+    done
+    say total(a list of 10, 20, 12)
+done

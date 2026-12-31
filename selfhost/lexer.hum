@@ -1,0 +1,148 @@
+# The Humble compiler, stage 1, first piece: the lexer, written in
+# Humble itself and compiled by the stage 0 bootstrap compiler.
+# It reads a .hum file and prints its tokens, one per line:
+#   line 3: word say
+#   line 3: text Hello, world!
+# Words, numbers, text in quotes, and symbols are tokens. Comments
+# and spaces are not. This is proof the self-hosting path is real;
+# the parser and assembly writer in Humble come next.
+
+record Token:
+    kind is text
+    value is text
+    line is a number
+done
+
+to is_letter a character:
+    give back "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_" contains character
+done
+
+to is_digit a character:
+    give back "0123456789" contains character
+done
+
+to add_token a changeable tokens as list of Token and a kind and a value and a token_line:
+    add a Token with kind kind and value value and line token_line to tokens
+done
+
+to flush a changeable tokens as list of Token and a current and a kind and a token_line:
+    if current is not empty:
+        add_token(tokens, kind, current, token_line)
+    done
+done
+
+main:
+    changeable path be "examples/hello.hum"
+    let args be the arguments
+    if how many in args is more than 0:
+        set path to item 1 in args
+    done
+    let contents be read the file path
+    when contents is:
+        worked source:
+            changeable tokens be an empty list of Token
+            changeable i be 1
+            changeable line_number be 1
+            changeable token_line be 1
+            changeable current be ""
+            changeable current_kind be ""
+            changeable in_text be no
+            changeable in_comment be no
+            changeable escaped be no
+            changeable problem be ""
+            repeat while i is at most length of source and problem is empty:
+                let c be letter i of source
+                if in_comment:
+                    if c is "\n":
+                        set in_comment to no
+                        set line_number to line_number + 1
+                    done
+                otherwise if in_text:
+                    if escaped:
+                        set current to current + c
+                        set escaped to no
+                    otherwise if c is "\\":
+                        set current to current + c
+                        set escaped to yes
+                    otherwise if c is "\"":
+                        add_token(tokens, "text", current, token_line)
+                        set current to ""
+                        set current_kind to ""
+                        set in_text to no
+                    otherwise if c is "\n":
+                        set problem to "text that never ends, started on line " + text of token_line
+                    otherwise:
+                        set current to current + c
+                    done
+                otherwise if c is "#":
+                    flush(tokens, current, current_kind, token_line)
+                    set current to ""
+                    set current_kind to ""
+                    set in_comment to yes
+                otherwise if c is "\"":
+                    flush(tokens, current, current_kind, token_line)
+                    set current to ""
+                    set current_kind to "text"
+                    set token_line to line_number
+                    set in_text to yes
+                otherwise if c is " " or c is "\t" or c is "\r":
+                    flush(tokens, current, current_kind, token_line)
+                    set current to ""
+                    set current_kind to ""
+                otherwise if c is "\n":
+                    flush(tokens, current, current_kind, token_line)
+                    set current to ""
+                    set current_kind to ""
+                    set line_number to line_number + 1
+                otherwise if c is "'" and current_kind is "word" and i is less than length of source and letter (i + 1) of source is "s":
+                    set current to current + "'s"
+                    set i to i + 1
+                otherwise if is_letter(c) or (current_kind is "word" and is_digit(c)):
+                    if current_kind is "number":
+                        flush(tokens, current, current_kind, token_line)
+                        set current to ""
+                        set current_kind to ""
+                    done
+                    if current is empty:
+                        set current_kind to "word"
+                        set token_line to line_number
+                    done
+                    set current to current + c
+                otherwise if is_digit(c):
+                    if current is empty:
+                        set current_kind to "number"
+                        set token_line to line_number
+                    done
+                    set current to current + c
+                otherwise:
+                    flush(tokens, current, current_kind, token_line)
+                    set current to ""
+                    set current_kind to ""
+                    changeable symbol be c
+                    if i is less than length of source:
+                        let next be letter (i + 1) of source
+                        if (c is ">" or c is "<" or c is "=" or c is "!") and next is "=":
+                            set symbol to c + next
+                            set i to i + 1
+                        done
+                    done
+                    add_token(tokens, "symbol", symbol, line_number)
+                done
+                set i to i + 1
+            done
+            if in_text and problem is empty:
+                set problem to "text that never ends, started on line " + text of token_line
+            done
+            if problem is not empty:
+                say "problem: " + problem
+                give back 1
+            done
+            flush(tokens, current, current_kind, token_line)
+            for each token in tokens:
+                say "line " + text of token's line + ": " + token's kind + " " + token's value
+            done
+        failed problem:
+            say "could not read " + path + ": " + problem
+            give back 1
+    done
+done

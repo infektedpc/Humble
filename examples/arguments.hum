@@ -1,0 +1,8 @@
+# The words given to the program when it starts.
+# Run it like: ./humble run examples/arguments.hum -- Joel Erin
+main:
+    say how many in the arguments
+    for each word in the arguments:
+        say "hello " + word
+    done
+done

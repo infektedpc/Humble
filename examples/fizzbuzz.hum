@@ -1,0 +1,14 @@
+# FizzBuzz, the way you would say it out loud.
+main:
+    repeat with i from 1 to 15:
+        if i % 15 is 0:
+            say "FizzBuzz"
+        otherwise if i % 3 is 0:
+            say "Fizz"
+        otherwise if i % 5 is 0:
+            say "Buzz"
+        otherwise:
+            say i
+        done
+    done
+done

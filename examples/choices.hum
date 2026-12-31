@@ -1,0 +1,49 @@
+# Choices are a fixed set of cases. Maybe is some value or nothing.
+# Outcome is worked value or failed reason. When must handle every case.
+choice Colour:
+    red
+    green
+    blue
+done
+
+to find a wanted in a names as list of text:
+    for each name in names:
+        if name is wanted:
+            give back some name
+        done
+    done
+    give back nothing
+done
+
+to divide a top by a bottom:
+    if bottom is 0:
+        give back failed "cannot divide by zero"
+    done
+    give back worked top / bottom
+done
+
+main:
+    let favourite be green
+    say favourite
+    when favourite is:
+        red:
+            say "warm"
+        green:
+            say "go"
+        blue:
+            say "calm"
+    done
+    let names be a list of "Joel", "Erin"
+    when find("Erin", lend names) is:
+        some found:
+            say "found " + found
+        nothing:
+            say "not there"
+    done
+    when divide(10, 0) is:
+        worked answer:
+            say answer
+        failed problem:
+            say problem
+    done
+done

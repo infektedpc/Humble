@@ -1,0 +1,8 @@
+# Bring in the tasks and records from greetings.hum, next to this file.
+use "greetings.hum"
+
+main:
+    let joel be a Person with name "Joel" and age 40
+    say greet(lend joel)
+    say joel's age
+done

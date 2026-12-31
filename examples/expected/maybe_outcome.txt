@@ -1,0 +1,4 @@
+h
+empty
+42
+not a number I know: banana

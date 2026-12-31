@@ -1,0 +1,15 @@
+# A task may call itself. Each call handles a smaller piece.
+to factorial a number:
+    needs number is at least 0
+    if number is at most 1:
+        give back 1
+    done
+    give back number * factorial(number - 1)
+done
+
+main:
+    say factorial(0)
+    say factorial(1)
+    say factorial(5)
+    say factorial(10)
+done

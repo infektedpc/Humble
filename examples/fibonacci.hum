@@ -1,0 +1,11 @@
+# The Fibonacci numbers, built up one at a time.
+main:
+    changeable first be 0
+    changeable second be 1
+    repeat 10 times:
+        say first
+        let next be first + second
+        set first to second
+        set second to next
+    done
+done

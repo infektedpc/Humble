@@ -1,0 +1,19 @@
+# The logic of a guessing game, without asking for input yet:
+# a secret number, a list of guesses, and a hint for each guess.
+to hint a guess and a secret:
+    if guess is secret:
+        give back "correct!"
+    otherwise if guess is less than secret:
+        give back "too low"
+    otherwise:
+        give back "too high"
+    done
+done
+
+main:
+    let secret be 42
+    let guesses be a list of 10, 50, 42
+    for each guess in guesses:
+        say text of guess + ": " + hint(guess, secret)
+    done
+done

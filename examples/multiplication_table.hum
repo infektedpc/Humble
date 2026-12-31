@@ -1,0 +1,11 @@
+# A multiplication table, with a repeat inside a repeat.
+main:
+    repeat with row from 1 to 3:
+        changeable line be ""
+        repeat with column from 1 to 3:
+            let product be row * column
+            set line to line + text of product + " "
+        done
+        say trim line
+    done
+done

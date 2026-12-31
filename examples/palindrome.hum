@@ -1,0 +1,17 @@
+# Reading a word backwards, letter by letter.
+to backwards a word as text:
+    changeable reversed be ""
+    changeable i be length of word
+    repeat while i is at least 1:
+        set reversed to reversed + letter i of word
+        set i to i - 1
+    done
+    give back reversed
+done
+
+main:
+    say backwards("humble")
+    say backwards("racecar")
+    say backwards("racecar") is "racecar"
+    say backwards("humble") is "humble"
+done
