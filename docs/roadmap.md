@@ -18,14 +18,18 @@ Nothing below claims to exist before it does.
   corpus programs to the exact expected output.
 - Stage 2: self-compile fixpoint proven — stage 1 compiles itself
   to byte-identical assembly.
+- v0.4 ownership phases 0-1: `--ownership-report` measurement, and
+  shallow freeing of fresh values with a single provable owner
+  (stage 0; no new errors, no meaning change).
 
 ## Next
 
 1. Grow stage 1 toward stage 0's plainest error messages and
    contract proving, now that it compiles itself.
 2. Asking the user for input (arguments and files work today).
-3. Freeing joined text, lists, records and boxes; ownership-aware
-   cleanup instead of the current documented leak.
+3. v0.4 ownership phases 2-4: warnings, self-hosted compiler
+   rewrite, stage-1 checker parity, then errors on. Deep freeing
+   and text counting come with the checker.
 4. Unicode text (today: bytes, equal to letters only for ASCII).
 5. Generics and abilities (traits), in plain wording.
 6. Lifetimes and a real borrow checker behind `lend`/`give`.

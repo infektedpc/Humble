@@ -23,9 +23,15 @@ compile time. Ordinary parameters cannot be changed.
 
 ## Honest limits
 
-This is the basic form. There are no lifetimes yet: a lent value
-cannot be stored anywhere that outlives the call, because there is
-nowhere to store it. Lists and records are shared when named or
-lent, so changing through one name is seen through the others, and
-nothing is freed yet. A real borrow checker with lifetimes is on
-the [roadmap](roadmap.md); the wording will stay `lend` and `give`.
+This is the basic form. There are no lifetimes yet. Lists and
+records are shared when named or lent, so changing through one
+name is seen through the others. Freeing has begun (v0.4 phases
+0-1): a fresh value with a single provable owner -- joined text,
+a list, a record or a box that never escapes its task -- is freed
+at scope end, on `give back`, and when its changeable name is set
+to a fresh value. Freeing is shallow for now and shared or
+escaping values still leak. `humble compile program.hum
+--ownership-report` measures would-be v0.4 ownership findings
+without refusing anything. A real borrow checker is on the
+[roadmap](roadmap.md); the wording will stay `lend` and `give`.
+See [v04-ownership-design.md](v04-ownership-design.md).

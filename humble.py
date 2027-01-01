@@ -1437,6 +1437,253 @@ class Compiler:
             return None
         return None
 
+    # ---- v0.4 ownership report (phase 0: measure, never fail) -------------
+    @staticmethod
+    def _heap_type(t):
+        return bool(t) and (is_list_type(t) or is_record_type(t)
+                            or is_maybe_type(t) or is_outcome_type(t))
+
+    def ownership_findings(self):
+        """Would-be v0.4 ownership findings, without changing semantics.
+
+        Categories: bare_alias, field_alias, stored_lent, stored_local,
+        use_after_store, shared_mutation, return_lent,
+        call_alias_exclusive, changeable_param_task, add_statement.
+        Text is excluded: v0.4 counts it invisibly (decision D4).
+        """
+        self.infer()
+        findings = []
+
+        def add(cat, line, msg):
+            findings.append((cat, line, msg))
+
+        def root_name(e):
+            if e[0] in ("name", "lend", "give"):
+                return e[2]
+            if e[0] == "field":
+                return root_name(e[3])
+            if e[0] in ("item", "first_last"):
+                return root_name(e[3])
+            return None
+
+        for fname in self.order:
+            fn = self.functions[fname]
+            if fn.get("mutable_params"):
+                add("changeable_param_task", fn["line"],
+                    f"task {fname!r} has changeable parameter(s) "
+                    f"{', '.join(sorted(fn['mutable_params']))}")
+            env = {p: self.param_types.get((fname, p))
+                   for p, _ in fn["params"]}
+            origins = {p: "param" for p, _ in fn["params"]}
+            stored = {}
+
+            def expr_type(e, env=env):
+                return self.lenient_type(e, dict(env), fname)
+
+            def walk_expr(e, env, stored_context=False):
+                if not isinstance(e, tuple) or not e:
+                    return
+                kind, line = e[0], e[1]
+                if kind in ("name", "lend", "give"):
+                    name = e[2]
+                    if name in stored and kind != "give":
+                        add("use_after_store", line,
+                            f"{name!r} is used after being stored on "
+                            f"line {stored[name]}")
+                    if stored_context and kind != "give" \
+                            and self._heap_type(env.get(name)) \
+                            and origins.get(name) in ("param", "alias"):
+                        add("stored_lent", line,
+                            f"lent {name!r} ({env.get(name)}) is stored; "
+                            f"v0.4 storing must move (given parameter)")
+                    return
+                if kind == "call":
+                    callee = self.functions.get(e[2])
+                    roots = [root_name(a) for a in e[3]]
+                    if callee:
+                        for arg, (pname, _), root in zip(
+                                e[3], callee["params"], roots):
+                            exclusive = pname in callee.get(
+                                "mutable_params", ()) or arg[0] == "give"
+                            if root and exclusive and roots.count(root) > 1:
+                                add("call_alias_exclusive", line,
+                                    f"{root!r} is passed to {e[2]!r} "
+                                    f"changeably/given and also used as "
+                                    f"another argument")
+                                break
+                    for arg in e[3]:
+                        walk_expr(arg, env)
+                    return
+                if kind == "record_make":
+                    for _field, value in e[3]:
+                        walk_expr(value, env, stored_context=True)
+                        mark_stored(value, line)
+                    return
+                if kind == "list_literal":
+                    for item in e[2]:
+                        walk_expr(item, env, stored_context=True)
+                        mark_stored(item, line)
+                    return
+                if kind in ("some", "worked", "failed"):
+                    walk_expr(e[2], env, stored_context=True)
+                    mark_stored(e[2], line)
+                    return
+                if kind == "field" and stored_context \
+                        and self._heap_type(expr_type(e)):
+                    root = root_name(e)
+                    if origins.get(root) in ("param", "alias"):
+                        add("stored_lent", line,
+                            f"field {e[2]!r} of lent {root!r} is stored")
+                if kind in ("item", "first_last") and stored_context \
+                        and self._heap_type(expr_type(e)):
+                    root = root_name(e)
+                    if origins.get(root) in ("param", "alias"):
+                        add("stored_lent", line,
+                            f"item of lent {root!r} is stored")
+                for part in e[2:]:
+                    if isinstance(part, tuple):
+                        walk_expr(part, env)
+                    elif isinstance(part, list):
+                        for item in part:
+                            if isinstance(item, tuple):
+                                walk_expr(item, env)
+                            elif isinstance(item, (list, tuple)):
+                                for sub in item:
+                                    if isinstance(sub, tuple):
+                                        walk_expr(sub, env)
+
+            def mark_stored(e, line):
+                root = root_name(e)
+                if root and e[0] in ("name", "lend") \
+                        and self._heap_type(env.get(root)):
+                    if origins.get(root) == "local":
+                        add("stored_local", line,
+                            f"local {root!r} ({env.get(root)}) is stored; "
+                            f"v0.4 storing moves it")
+                    stored[root] = line
+
+            def walk_body(stmts, env):
+                for s in stmts:
+                    kind, line = s["kind"], s["line"]
+                    if kind == "let":
+                        e = s["expr"]
+                        t = s.get("note") or expr_type(e)
+                        if e[0] in ("name", "lend") \
+                                and self._heap_type(t):
+                            add("bare_alias", line,
+                                f"{s['name']!r} is a second name for "
+                                f"{e[2]!r} ({t})")
+                            origins[s["name"]] = "alias"
+                        elif e[0] == "field" and self._heap_type(t):
+                            add("field_alias", line,
+                                f"{s['name']!r} is a second name for "
+                                f"field {e[2]!r} of {root_name(e)!r} ({t})")
+                            origins[s["name"]] = "alias"
+                        elif e[0] in ("item", "first_last") \
+                                and self._heap_type(t):
+                            add("field_alias", line,
+                                f"{s['name']!r} is a second name for an "
+                                f"item of {root_name(e)!r} ({t})")
+                            origins[s["name"]] = "alias"
+                        else:
+                            origins[s["name"]] = "local"
+                        walk_expr(e, env)
+                        env[s["name"]] = t
+                    elif kind == "set":
+                        walk_expr(s["expr"], env)
+                        if s["expr"][0] in ("name", "lend") \
+                                and self._heap_type(env.get(s["name"])):
+                            add("bare_alias", line,
+                                f"{s['name']!r} becomes a second name for "
+                                f"{s['expr'][2]!r}")
+                            origins[s["name"]] = "alias"
+                        stored.pop(s["name"], None)
+                    elif kind == "set_field":
+                        if origins.get(s["name"]) == "alias":
+                            add("shared_mutation", line,
+                                f"field of alias {s['name']!r} is set")
+                        walk_expr(s["expr"], env, stored_context=True)
+                        mark_stored(s["expr"], line)
+                    elif kind == "add":
+                        add("add_statement", line,
+                            f"add ... to {s['name']}")
+                        if origins.get(s["name"]) == "alias":
+                            add("shared_mutation", line,
+                                f"add through alias {s['name']!r}")
+                        walk_expr(s["expr"], env, stored_context=True)
+                        mark_stored(s["expr"], line)
+                    elif kind == "give_back":
+                        if s["expr"] is not None:
+                            e = s["expr"]
+                            root = root_name(e)
+                            if root and origins.get(root) in (
+                                    "param", "alias") \
+                                    and self._heap_type(expr_type(e)):
+                                add("return_lent", line,
+                                    f"lent {root!r} is given back")
+                            walk_expr(e, env)
+                    elif kind in ("say", "do_call"):
+                        walk_expr(s["expr"], env)
+                    elif kind == "if":
+                        walk_expr(s["cond"], env)
+                        walk_body(s["then"], dict(env))
+                        walk_body(s["otherwise"], dict(env))
+                    elif kind == "repeat_while":
+                        walk_expr(s["cond"], env)
+                        walk_body(s["body"], dict(env))
+                    elif kind == "repeat_times":
+                        walk_expr(s["count"], env)
+                        inner = dict(env)
+                        if s["name"]:
+                            inner[s["name"]] = "number"
+                            origins[s["name"]] = "local"
+                        walk_body(s["body"], inner)
+                    elif kind == "repeat_with":
+                        walk_expr(s["start"], env)
+                        walk_expr(s["end"], env)
+                        inner = dict(env)
+                        inner[s["name"]] = "number"
+                        origins[s["name"]] = "local"
+                        walk_body(s["body"], inner)
+                    elif kind == "for_each":
+                        walk_expr(s["expr"], env)
+                        inner = dict(env)
+                        inner[s["name"]] = elem_type(
+                            expr_type(s["expr"]) or "")
+                        origins[s["name"]] = "alias"
+                        walk_body(s["body"], inner)
+                    elif kind == "when":
+                        walk_expr(s["expr"], env)
+                        st = expr_type(s["expr"])
+                        for case in s["cases"]:
+                            inner = dict(env)
+                            if case["binding"]:
+                                inner[case["binding"]] = (
+                                    inner_type(st or "")
+                                    if case["case"] in ("some", "worked")
+                                    else "text")
+                                origins[case["binding"]] = "alias"
+                            walk_body(case["body"], inner)
+
+            for contract in fn["contracts"]:
+                walk_expr(contract["expr"], env)
+            walk_body(fn["body"], env)
+        return findings
+
+    def ownership_report(self):
+        findings = self.ownership_findings()
+        counts = {}
+        for cat, _line, _msg in findings:
+            counts[cat] = counts.get(cat, 0) + 1
+        lines = ["Ownership report (v0.4 phase 0: measure only, "
+                 "nothing is refused)"]
+        for cat in sorted(counts):
+            lines.append(f"{cat}: {counts[cat]}")
+        lines.append(f"total findings: {len(findings)}")
+        for cat, line, msg in findings:
+            lines.append(f"Line {line}: {cat}: {msg}")
+        return "\n".join(lines) + "\n"
+
     # ---- contract proving (simple, honest) --------------------------------
     def const_eval(self, e, bindings):
         """Evaluate an expression made only of literals/bindings, else None."""
@@ -2394,9 +2641,115 @@ class Compiler:
         walk(fn["body"])
         fn["frame_slots"] = counter[0]
 
+    # ---- v0.4 phase 1: freeing provably single-owner values ---------------
+    # A local bound to a fresh allocation (joined text, list literal,
+    # record, box, split, ...) that never escapes -- never passed to a
+    # task, stored, aliased or given back, anywhere in the task -- has
+    # exactly one owner, so it can be freed at scope end with no change
+    # in meaning and no new errors. Freeing is shallow in phase 1: a
+    # list frees its item storage and header, a record/box/text frees
+    # itself; nested values may still be shared, so they are not freed
+    # yet. Text literals are immortal and never freed. Stage 0 only;
+    # stage 1 emission parity is phase 3.
+    def escape_names(self, fn):
+        escaped = set()
+
+        def walk_expr(e, stored=False):
+            if not isinstance(e, tuple) or not e:
+                return
+            kind = e[0]
+            if kind in ("name", "lend", "give"):
+                if stored:
+                    escaped.add(e[2])
+                return
+            if kind == "call":
+                for arg in e[3]:
+                    walk_expr(arg, stored=True)
+                return
+            if kind == "record_make":
+                for _field, value in e[3]:
+                    walk_expr(value, stored=True)
+                return
+            if kind == "list_literal":
+                for item in e[2]:
+                    walk_expr(item, stored=True)
+                return
+            if kind in ("some", "worked", "failed"):
+                walk_expr(e[2], stored=True)
+                return
+            for part in e[2:]:
+                if isinstance(part, tuple):
+                    walk_expr(part)
+                elif isinstance(part, list):
+                    for item in part:
+                        if isinstance(item, tuple):
+                            walk_expr(item)
+
+        def walk_body(stmts):
+            for s in stmts:
+                kind = s["kind"]
+                if kind in ("let", "set", "add", "set_field", "give_back"):
+                    if s.get("expr") is not None:
+                        walk_expr(s["expr"], stored=True)
+                elif kind in ("say", "do_call"):
+                    walk_expr(s["expr"])
+                elif kind == "if":
+                    walk_expr(s["cond"])
+                    walk_body(s["then"]); walk_body(s["otherwise"])
+                elif kind == "repeat_while":
+                    walk_expr(s["cond"]); walk_body(s["body"])
+                elif kind == "repeat_times":
+                    walk_expr(s["count"]); walk_body(s["body"])
+                elif kind == "repeat_with":
+                    walk_expr(s["start"]); walk_expr(s["end"])
+                    walk_body(s["body"])
+                elif kind == "for_each":
+                    walk_expr(s["expr"]); walk_body(s["body"])
+                elif kind == "when":
+                    walk_expr(s["expr"])
+                    for case in s["cases"]:
+                        walk_body(case["body"])
+
+        for contract in fn["contracts"]:
+            walk_expr(contract["expr"])
+        walk_body(fn["body"])
+        return escaped
+
+    def is_fresh_expr(self, e, t, env):
+        """True if e allocates a new heap/text value owned by its user."""
+        kind = e[0]
+        if kind == "binary":
+            return e[2] == "+" and t == "text"
+        if kind in ("letter", "slice", "join", "case", "trim", "replace"):
+            return True
+        if kind == "text_of":
+            return self.pure_type(e[2], env) == "number"
+        return kind in ("list_literal", "arguments", "split",
+                        "record_make", "some", "worked", "failed",
+                        "nothing_value", "read_file", "write_file")
+
+    def emit_free(self, entry, why):
+        helper = ("humble_free_list" if is_list_type(entry["type"])
+                  else "humble_free_value")
+        self.emit(f"    movq {self.slot_offset(entry['slot'])}(%rbp), %rdi")
+        self.emit(f"    call {helper}  # free {entry['name']} ({why}; "
+                  f"{entry['name']} owned it)")
+
+    def free_owned_from(self, mark, why):
+        """Free live owned locals from stack position mark, newest first."""
+        entries = self.owned_live[mark:]
+        del self.owned_live[mark:]
+        for entry in reversed(entries):
+            self.emit_free(entry, why)
+
     def process_body(self, stmts, env, fn):
         for s in stmts:
             self.process_stmt(s, env, fn)
+
+    def process_scoped_body(self, stmts, env, fn):
+        mark = len(self.owned_live)
+        self.process_body(stmts, env, fn)
+        self.free_owned_from(mark, "end of its block")
 
     def process_block(self, stmts, env, fn):
         inner = dict(env)
@@ -2404,7 +2757,7 @@ class Compiler:
         # (visible afterwards) while new names stay inside the block.
         inner = {k: v for k, v in env.items()}
         before = set(env)
-        self.process_body(stmts, inner, fn)
+        self.process_scoped_body(stmts, inner, fn)
         for name in before:
             env[name]["moved"] = inner[name]["moved"]
 
@@ -2429,12 +2782,19 @@ class Compiler:
                                         f"would hold. Say it, like: let {s['name']} "
                                         f"as {what} be ...")
             self.comment(f"let {s['name']} be ...")
+            owned = (self.is_fresh_expr(s["expr"], t, env)
+                     and s["name"] not in self.escaped_names
+                     and (t == "text" or self._heap_type(t)))
             self.gen_expr(s["expr"], env, fn)
             self.emit(f"    movq %rax, {self.slot_offset(s['slot'])}(%rbp)")
             env[s["name"]] = {"type": t, "mutable": s["mutable"], "moved": False,
                               "slot": s["slot"], "is_param": False,
+                              "owned": owned,
                               "known_len": self.known_list_len(s["expr"], env),
                               "known_text_len": self.known_text_len(s["expr"], env)}
+            if owned:
+                self.owned_live.append(
+                    {"name": s["name"], "slot": s["slot"], "type": t})
         elif kind == "set":
             sym = env.get(s["name"])
             if sym is None:
@@ -2456,8 +2816,27 @@ class Compiler:
                 raise HumbleError(line, f"{s['name']!r} holds {sym['type']}, "
                                         f"so it cannot be set to {t}.")
             self.comment(f"set {s['name']} to ...")
+            fresh = self.is_fresh_expr(s["expr"], sym["type"], env)
             self.gen_expr(s["expr"], env, fn)
+            if sym.get("owned"):
+                # The shelf is emptied before the new value goes on it;
+                # the new value is already built, so reading the old
+                # one while building it (set x to x + "!") is safe.
+                self.emit("    pushq %rax  # the new value")
+                self.emit_free({"name": s["name"], "slot": sym["slot"],
+                                "type": sym["type"]},
+                               "set to a fresh value")
+                self.emit("    popq %rax")
             self.emit(f"    movq %rax, {self.slot_offset(sym['slot'])}(%rbp)")
+            # Ownership only continues through a set if the name was
+            # already owned: a set inside a branch may not run, so a
+            # name that held a literal/alias before it cannot be
+            # treated as owned afterwards (the branch might not have
+            # replaced the literal). That case leaks, safely.
+            sym["owned"] = bool(sym.get("owned") and fresh)
+            if not sym["owned"]:
+                self.owned_live = [e for e in self.owned_live
+                                   if e["slot"] != sym["slot"]]
             sym["moved"] = False  # setting a fresh value revives it
             sym["known_len"] = self.known_list_len(s["expr"], env)
             sym["known_text_len"] = self.known_text_len(s["expr"], env)
@@ -2538,8 +2917,16 @@ class Compiler:
             else:
                 helper = {"number": "humble_say_number", "text": "humble_say_text",
                           "truth": "humble_say_truth"}[t]
+                temporary = t == "text" and self.is_fresh_expr(
+                    s["expr"], t, env)
+                if temporary:
+                    self.emit("    pushq %rax  # joined text, said once")
                 self.emit("    movq %rax, %rdi")
                 self.emit(f"    call {helper}")
+                if temporary:
+                    self.emit("    popq %rdi")
+                    self.emit("    call humble_free_value"
+                              "  # free the joined text (said once)")
         elif kind == "do_call":
             if s["expr"][0] in ("read_file", "write_file"):
                 raise HumbleError(line, "Reading and writing files can fail, so the "
@@ -2558,6 +2945,9 @@ class Compiler:
                         raise HumbleError(line, "main can only give back a number "
                                                 "(the exit code), or nothing.")
                     self.gen_expr(s["expr"], env, fn)
+                self.emit("    pushq %rax  # the exit code")
+                self.free_owned_from(0, "give back from main")
+                self.emit("    popq %rax")
                 self.emit(f"    jmp .L{fn['name']}_done")
                 return
             if s["expr"] is None:
@@ -2579,6 +2969,9 @@ class Compiler:
                                      "moved": False, "slot": fn["result_slot"],
                                      "is_param": False}
             self.gen_contract_checks(fn, promise_env, "promises")
+            # Contract checks run before frees, so a promises check
+            # never inspects a freed value.
+            self.free_owned_from(0, "give back")
             self.emit(f"    movq {self.slot_offset(fn['result_slot'])}(%rbp), %rax")
             self.emit(f"    jmp .L{fn['name']}_done")
         elif kind == "if":
@@ -2635,7 +3028,7 @@ class Compiler:
                 inner_env[s["name"]] = {"type": "number", "mutable": False,
                                         "moved": False, "slot": s["slot"],
                                         "is_param": False}
-                self.process_body(s["body"], inner_env, fn)
+                self.process_scoped_body(s["body"], inner_env, fn)
                 for name in env:
                     env[name]["moved"] = inner_env[name]["moved"]
             else:
@@ -2665,7 +3058,7 @@ class Compiler:
             inner_env[s["name"]] = {"type": "number", "mutable": False,
                                     "moved": False, "slot": s["slot"],
                                     "is_param": False}
-            self.process_body(s["body"], inner_env, fn)
+            self.process_scoped_body(s["body"], inner_env, fn)
             for name in env:
                 env[name]["moved"] = inner_env[name]["moved"]
             # Stop before incrementing past the largest number.
@@ -2734,7 +3127,7 @@ class Compiler:
             inner_env[s["name"]] = {"type": elem_type(t), "mutable": False,
                                     "moved": False, "slot": s["name_slot"],
                                     "is_param": False}
-            self.process_body(s["body"], inner_env, fn)
+            self.process_scoped_body(s["body"], inner_env, fn)
             for name in env:
                 env[name]["moved"] = inner_env[name]["moved"]
             self.emit(f"    incq {self.slot_offset(s['slot'])}(%rbp)")
@@ -2813,7 +3206,7 @@ class Compiler:
                     "type": binding_types[case["case"]], "mutable": False,
                     "moved": False, "slot": case["slot"], "is_param": False}
             self.comment(f"{case['case']}:")
-            self.process_body(case["body"], inner_env, fn)
+            self.process_scoped_body(case["body"], inner_env, fn)
             for name in env:
                 env[name]["moved"] = inner_env[name]["moved"]
             self.emit(f"    jmp {end}")
@@ -2844,6 +3237,8 @@ class Compiler:
 
     def compile_function(self, fn):
         self.allocate_slots(fn)
+        self.owned_live = []
+        self.escaped_names = self.escape_names(fn)
         env = {}
         for pname, _ in fn["params"]:
             env[pname] = {"type": self.param_types[(fn["name"], pname)],
@@ -2885,7 +3280,7 @@ class Compiler:
             off = self.slot_offset(fn["param_slots"][pname])
             self.emit(f"    movq {reg}, {off}(%rbp)  # parameter {pname}")
         self.gen_contract_checks(fn, env, "needs")
-        self.process_body(fn["body"], body_env, fn)
+        self.process_scoped_body(fn["body"], body_env, fn)
         if fn["name"] == "main":
             self.emit("    movq $0, %rax  # finished happily")
         elif fn["return_type"] != "nothing":
@@ -3039,8 +3434,29 @@ humble_say_truth:
     leave
     ret
 
+    # humble_free_value(value): free one allocation (text, record or
+    # box) whose single owner is done with it. Nested values inside
+    # are not freed here; phase 1 freeing is shallow.
+humble_free_value:
+    jmp free
+
+    # humble_free_list(list): free a list's item storage, then the
+    # list itself. The items are not freed here (shallow, phase 1).
+humble_free_list:
+    pushq %rbp
+    movq %rsp, %rbp
+    andq $-16, %rsp
+    subq $16, %rsp
+    movq %rdi, (%rsp)
+    movq 16(%rdi), %rdi        # the items
+    call free
+    movq (%rsp), %rdi
+    call free
+    leave
+    ret
+
     # humble_concat(left, right) -> new text joining both.
-    # Note: joined text is not freed yet; see SPEC.md honest gaps.
+    # Joined text with a single owner is freed at scope end.
 humble_concat:
     pushq %rbp
     movq %rsp, %rbp
@@ -3151,7 +3567,8 @@ humble_contains:
     # A list is: 8-byte count, 8-byte room, pointer to the items.
     # Items are 8 bytes each (number, truth, or pointer to text/list).
     # Lists are shared when named or lent; adding grows the items and
-    # every name for the list sees the new item. Nothing is freed yet.
+    # every name for the list sees the new item. A list with a single
+    # provable owner is freed at scope end (shallow: items are not).
 
     # humble_fail_item(index, count): plain bounds message, then stop.
 humble_fail_item:
@@ -3969,6 +4386,10 @@ def compile_source(source, base_dir=None, source_path=None):
     return Compiler(source, base_dir, source_path).compile()
 
 
+def ownership_report_source(source, base_dir=None, source_path=None):
+    return Compiler(source, base_dir, source_path).ownership_report()
+
+
 # --------------------------------------------------------------------------
 # Command line: humble compile|build|run file.hum [-o out]
 # --------------------------------------------------------------------------
@@ -4001,6 +4422,10 @@ def main(argv):
         with open(path, encoding="utf-8") as f:
             source = f.read()
         base_dir = os.path.dirname(os.path.abspath(path))
+        if command == "compile" and "--ownership-report" in argv:
+            sys.stdout.write(
+                ownership_report_source(source, base_dir, path))
+            return 0
         if command == "compile":
             asm = compile_source(source, base_dir, path)
             if out:

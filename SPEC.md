@@ -131,7 +131,8 @@ done
 - Lists can be parameters (`as list of text`) and given back, and
   `lend`/`give` ownership applies as usual. Lists are shared when
   named or lent: adding through one name is seen through the others.
-  Nothing is freed yet (see honest gaps).
+  A list with a single provable owner is freed at scope end
+  (shallowly; see honest gaps).
 - `names contains "Erin"`, `names is empty`, `the last of names` work
   as they read. A whole list cannot be `say`d; say its pieces.
 
@@ -247,7 +248,8 @@ set joel's age to 41
   field, only when the record value is `changeable` (or a changeable
   parameter). Records can be parameters, given back, and held in
   lists; `lend`/`give` ownership applies as usual. Like lists,
-  records are shared when named or lent, and are not freed yet.
+  records are shared when named or lent. A record with a single
+  provable owner is freed at scope end (shallowly).
 - A whole record cannot be `say`d or compared with `is`; say and
   compare its fields.
 
@@ -335,8 +337,12 @@ The bootstrap compiler is Python 3, standard library only
 letters; a list is a count, room to grow, and a pointer to its items;
 a maybe/outcome is a tag and the value inside; a choice is its case
 number; a record is one 8-byte slot per field in declaration order. Helpers for text, lists and files are hand-written assembly
-using only the C library for printing, memory and files. Joined text,
-lists and boxes are allocated and not freed yet (a known leak).
+using only the C library for printing, memory and files. Values
+with a single provable owner (fresh joined text, lists, records
+and boxes that never escape their task) are freed at scope end,
+on `give back`, and when a changeable name is set to a fresh
+value; freeing is shallow in this phase, so nested/shared values
+still leak (a known gap, shrinking by design).
 
 Sample of the emitted assembly for `examples/greet.hum`:
 
@@ -408,8 +414,10 @@ read than `needs bottom is not 0`.
 - No lifetimes or full borrow checker; moves are checked simply.
 - Contracts are proved only in simple cases; the rest are run-time
   checks. No dependent types, no proof terms, no SMT solver.
-- Joined text, lists, records and maybe/outcome boxes are never
-  freed (leak). Lists and records are shared when named or lent, so
+- Only values with a single provable owner are freed, and only
+  shallowly (a list's items, a record's fields and a box's payload
+  are not freed yet); shared or escaping values still leak. Lists
+  and records are shared when named or lent, so
   changing through one name is seen through the others. `length of` and letter counting count
   bytes, which equals letters only for plain ASCII.
 - One target: x86-64 Linux, assembled/linked via `cc`. At most 6

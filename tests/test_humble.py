@@ -69,6 +69,191 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual((code, out), (0, "humble!\nhumble!\n"))
 
 
+class OwnershipReportTests(unittest.TestCase):
+    """v0.4 phase 0: --ownership-report measures, never refuses."""
+
+    def test_report_counts_alias_and_stored_lent(self):
+        source = (
+            "record Node:\n"
+            "    children is a list of Node\n"
+            "done\n"
+            "to add_child a changeable parent as Node and a child as Node:\n"
+            "    changeable kids be parent's children\n"
+            "    add child to kids\n"
+            "done\n"
+            "main:\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    let same be names\n"
+            "    say how many in same\n"
+            "done\n")
+        report = humble.ownership_report_source(source)
+        self.assertIn("bare_alias: 1", report)
+        self.assertIn("field_alias: 1", report)
+        self.assertIn("stored_lent: 1", report)
+        self.assertIn("shared_mutation: 1", report)
+        self.assertIn("changeable_param_task: 1", report)
+        # Measure only: the same program still compiles.
+        self.assertIn(".text", humble.compile_source(source))
+
+    def test_report_ignores_text_alias(self):
+        report = humble.ownership_report_source(
+            "main:\n"
+            "    let name be \"Joel\" + \"!\"\n"
+            "    let same be name\n"
+            "    say same\n"
+            "done\n")
+        self.assertIn("total findings: 0", report)
+
+    def test_report_cli_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "p.hum")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("main:\n"
+                        "    changeable names be a list of \"Joel\"\n"
+                        "    let same be names\n"
+                        "    say how many in same\n"
+                        "done\n")
+            result = subprocess.run(
+                [sys.executable, os.path.join(EXAMPLES, "..", "humble"),
+                 "compile", path, "--ownership-report"],
+                capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("bare_alias: 1", result.stdout)
+
+
+class PhaseOneFreeingTests(unittest.TestCase):
+    """v0.4 phase 1: free provably single-owner values, no new errors."""
+
+    def test_owned_locals_freed_at_block_end(self):
+        source = (
+            "main:\n"
+            "    repeat 2 times:\n"
+            "        let joined be \"hello\" + \" world\"\n"
+            "        let numbers be a list of 1, 2, 3\n"
+            "        say joined\n"
+            "        say how many in numbers\n"
+            "    done\n"
+            "done\n")
+        asm = humble.compile_source(source)
+        self.assertIn("call humble_free_value  # free joined", asm)
+        self.assertIn("call humble_free_list  # free numbers", asm)
+        code, out, _ = run_source(source)
+        self.assertEqual((code, out),
+                         (0, "hello world\n3\nhello world\n3\n"))
+
+    def test_shared_or_escaping_value_is_not_freed(self):
+        source = (
+            "to count a items as list of number:\n"
+            "    give back how many in items\n"
+            "done\n"
+            "main:\n"
+            "    changeable names be a list of 1, 2\n"
+            "    let same be names\n"
+            "    add 3 to names\n"
+            "    say how many in same\n"
+            "    say count(names)\n"
+            "done\n")
+        asm = humble.compile_source(source)
+        self.assertNotIn("# free names", asm)
+        code, out, _ = run_source(source)
+        self.assertEqual((code, out), (0, "3\n3\n"))
+
+    def test_set_frees_old_owned_value_and_literal_is_immortal(self):
+        source = (
+            "main:\n"
+            "    changeable word be \"hi\" + \"!\"\n"
+            "    set word to word + \"?\"\n"
+            "    say word\n"
+            "    set word to \"literal\"\n"
+            "    say word\n"
+            "done\n")
+        asm = humble.compile_source(source)
+        # Two set-frees (joined, then joined again); the literal
+        # installed last is never freed.
+        self.assertEqual(asm.count("# free word (set to a fresh value"), 2)
+        self.assertNotIn("# free word (end of its block", asm)
+        code, out, _ = run_source(source)
+        self.assertEqual((code, out), (0, "hi!?\nliteral\n"))
+
+    def test_branch_set_from_literal_never_frees_literal(self):
+        # Regression: set inside a branch may not run, so the name
+        # may still hold the literal at the next set. It must not
+        # become "owned" (freeing a literal crashes).
+        source = (
+            "main:\n"
+            "    changeable params_text be \"\"\n"
+            "    if params_text is not empty:\n"
+            "        set params_text to params_text + \", \"\n"
+            "    done\n"
+            "    set params_text to params_text + \"name\"\n"
+            "    say params_text\n"
+            "done\n")
+        asm = humble.compile_source(source)
+        self.assertNotIn("# free params_text", asm)
+        code, out, _ = run_source(source)
+        self.assertEqual((code, out), (0, "name\n"))
+
+    def test_early_give_back_frees_owned_locals(self):
+        source = (
+            "to measure a word as text:\n"
+            "    let joined be word + \"!\"\n"
+            "    if length of joined is more than 3:\n"
+            "        give back length of joined\n"
+            "    done\n"
+            "    give back 0\n"
+            "done\n"
+            "main:\n"
+            "    say measure(\"hello\")\n"
+            "    say measure(\"hi\")\n"
+            "done\n")
+        asm = humble.compile_source(source)
+        self.assertIn("# free joined (give back; joined owned it)", asm)
+        code, out, _ = run_source(source)
+        self.assertEqual((code, out), (0, "6\n0\n"))
+
+    def test_say_joined_text_temporary_freed(self):
+        asm = humble.compile_source(
+            "main:\n    say \"a\" + \"b\"\ndone\n")
+        self.assertIn("free the joined text (said once)", asm)
+
+    def test_no_leaks_under_address_sanitizer(self):
+        source = (
+            "record Point:\n"
+            "    x is a number\n"
+            "    y is a number\n"
+            "done\n"
+            "main:\n"
+            "    changeable total be 0\n"
+            "    repeat 200 times:\n"
+            "        let joined be \"hello\" + \" world\"\n"
+            "        let numbers be a list of 1, 2, 3\n"
+            "        let point be a Point with x 1 and y 2\n"
+            "        let maybe_number as maybe number be some 42\n"
+            "        set total to total + length of joined"
+            " + how many in numbers + point's x\n"
+            "    done\n"
+            "    say total\n"
+            "done\n")
+        asm = humble.compile_source(source)
+        with tempfile.TemporaryDirectory() as tmp:
+            asm_path = os.path.join(tmp, "program.s")
+            exe_path = os.path.join(tmp, "program")
+            with open(asm_path, "w", encoding="utf-8") as f:
+                f.write(asm)
+            build = subprocess.run(
+                ["cc", "-fsanitize=address", "-g", asm_path,
+                 "-o", exe_path], capture_output=True, text=True)
+            if build.returncode != 0:
+                self.skipTest("address sanitizer unavailable: "
+                              + build.stderr[:200])
+            env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1")
+            result = subprocess.run([exe_path], capture_output=True,
+                                    text=True, timeout=30, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "3000\n")
+            self.assertNotIn("LeakSanitizer", result.stderr)
+
+
 class LanguageTests(unittest.TestCase):
     def test_arithmetic_precedence_and_remainder(self):
         code, out, _ = run_source(

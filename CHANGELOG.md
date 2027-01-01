@@ -4,6 +4,15 @@ The full changelog lives in [docs/changelog.md](docs/changelog.md).
 
 ## Unreleased
 
+v0.4 ownership phases 0-1 (stage 0): `humble compile
+--ownership-report` measures aliasing, stored lends, shared
+mutation and return-of-lent without refusing anything; fresh
+values with a single provable owner (joined text, lists, records,
+boxes that never escape) are freed shallowly at scope end, on
+`give back`, and on `set` to a fresh value. No program changes
+meaning and no new errors. Design:
+`docs/v04-ownership-design.md`.
+
 Stage 1 complete and stage 2 proven: the assembly writer written
 in Humble itself (`selfhost/compiler.hum`, over the shared
 `selfhost/syntax.hum` parser module and `selfhost/runtime.hum`
