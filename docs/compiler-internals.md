@@ -28,7 +28,9 @@ language and to compile stage 1; it is a means to an end (see
 - Maybe/outcome: a tag and the value inside.
 - Record: one 8-byte slot per field, in declaration order.
 
-Joined text, lists, records and boxes are allocated and not freed
+Joined text, lists, records and boxes with a single provable owner
+are freed shallowly at scope end (both stages); shared or escaping
+values are allocated and not freed
 yet — a known leak, stated in the spec.
 
 ## Tests

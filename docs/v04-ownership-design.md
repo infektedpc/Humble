@@ -1,32 +1,40 @@
 # Humble v0.4 ownership and borrow checker — design scope
 
-> **Status: PHASES 0-2 IMPLEMENTED (stage 0 only); phases 3-4
-> remain design.** Joel approved the recommendations (D1-D8) on
-> 2026-12-31 ("do what you suggested"). Phase 0
-> (`--ownership-report`), phase 1 (shallow freeing of fresh
-> values with a single provable owner: scope end, `give back`,
-> `set` to a fresh value, said-once joined text; no new errors,
-> no meaning change) and phase 2 (plain warnings, printed on
-> compile/build/run, for the patterns phase 4 will refuse:
-> second names bare or through a field/item, stored lends, use
-> after storing, shared mutation, return of lent, one value
-> passed changeably and also as another argument; programs still
-> compile and run unchanged) are done and tested, including an
-> AddressSanitizer no-leak loop test and ASAN sweeps of the
-> examples, corpus and self-hosted compiler. Examples, corpus
-> and book/docs/wiki snippets are at zero warnings, except two
-> book snippets that teach the pattern and quote their warning
-> (ch11 shared names, ch12 nested `home`); the rewrites were
-> honest ones (remember name/age scalars instead of a second
-> name for a person; give back a fresh copy of a found record).
-> Selfhost via `compiler.hum` still warns 59 times (bare_alias
-> 2, field_alias 21, stored_lent 10, shared_mutation 14,
-> return_lent 10, use_after_store 2) -- that list is phase 3's
-> rewrite. Stage 1 does not emit frees or warnings yet; parity
-> is phase 3, and the stage-2 fixpoint still passes. Everything
-> from phase 3 onward below is still proposal, not behaviour:
-> lists and records are still shared when named or lent, and
-> shared/escaping/nested values still leak.
+> **Status: PHASES 0-3 IMPLEMENTED; phase 4 remains design.**
+> Joel approved the recommendations (D1-D8) on 2026-12-31
+> ("do what you suggested"), then said go for phase 2 and go for
+> phase 3 on 2027-01-01. Phase 0 (`--ownership-report`), phase 1
+> (shallow freeing of fresh values with a single provable owner:
+> scope end, `give back`, `set` to a fresh value, said-once joined
+> text; no new errors, no meaning change), phase 2 (plain warnings
+> for the patterns phase 4 will refuse) and phase 3 are done and
+> tested. Phase 3 landed the design-approved plain phrases only:
+> `given` parameters (the task keeps the value; callers must give,
+> pass fresh, or pass a copy), `a copy of` (always deep), nested
+> field reads (`joel's home's city`), and through-owner add/set
+> (`add x to state's out`, `add y to item 1 in rows`,
+> `set the moved of item index in env to yes`). `given`/`copy` are
+> contextual, not reserved words (corpus p098 names a value
+> `given`). The self-hosted compiler was rewritten from 59
+> warnings to zero (env parameters changeable, field aliases
+> become add-through-owner, `add_child` and kin take `given`
+> children, copies where a second value is honestly needed), and
+> stage 1 now emits the same warnings (as assembly comments, its
+> only voice) and the same shallow frees as stage 0. The stage-2
+> fixpoint passes byte-identical. Examples, corpus and
+> book/docs/wiki snippets are at zero warnings except one book
+> snippet that teaches the pattern and quotes its warning (ch11
+> shared names; ch12's nested `home` was resolved by reading
+> through the owner). Lists and records are still shared when
+> named or lent, warnings are still warnings, and
+> shared/escaping/nested values still leak: that is phase 4.
+> Self-compile timing, stated plainly: stage 1 compiling
+> `compiler.hum` is about 0.24s median in the sandbox, against
+> about 0.11s before the rewrite. The reason is honest copies at
+> ownership boundaries (peeked lines/tokens, env copies, child
+> copies) until phase 4's checker lets lends be returned and
+> stored safely; correctness first, and the slowdown is named
+> here rather than hidden.
 >
 > Phase 0 checker-truth counts (heap kinds only; text excluded
 > per D4). Examples (35 runnable): bare_alias 1, field_alias 1,
@@ -676,19 +684,19 @@ Phased, warnings before errors, selfhost last-but-before-ship:
    owner (fresh literals, joined text, task-local lists never
    aliased). No program changes meaning; leaks shrink. This
    de-risks emission and the free helpers.
-3. **Phase 2 — warnings. DONE** (59 selfhost warnings remain
-   as phase 3's list; examples/corpus/book cleaned, two taught
-   book warnings quoted). v0.4 checker runs in warn mode:
+3. **Phase 2 — warnings. DONE** (59 selfhost warnings became
+   phase 3's list; examples/corpus/book cleaned, taught book
+   warnings quoted). v0.4 checker runs in warn mode:
    shared-mutation and stored-lend sites print plain warnings
    ("this will be an error in v0.4: …"), programs still run.
    Book and corpus are cleaned to zero warnings; examples too.
-4. **Phase 3 — selfhost rewrite.** `env` parameters become
-   changeable, field aliases become `add … to state's out`,
-   `add_child` takes a `given child`, parse_body restructures
-   the dozen use-after-store sites. Stage 0 compiles stage 1;
-   stage 1 must then implement the same checker (its `Symbol`
-   record gains borrow state) and emit the same frees, and the
-   stage-2 fixpoint is re-proved. **This is the long pole.**
+4. **Phase 3 — selfhost rewrite. DONE.** `env` parameters became
+   changeable, field aliases became `add … to state's out`,
+   `add_child` takes a `given child`, parse_body restructured,
+   `given`/`a copy of`/nested reads/through-owner forms landed in
+   both stages, stage 1 emits the same warnings and frees, and
+   the stage-2 fixpoint is re-proved byte-identical. Selfhost is
+   at zero ownership warnings.
 5. **Phase 4 — errors on.** Warnings become errors; version
    bumps to v0.4.0; book ch11 rewritten (the honest-limits
    section becomes the exclusivity section; the shared example

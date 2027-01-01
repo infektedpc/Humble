@@ -271,9 +271,8 @@ done
 
 main:
     let joel be a Person with name "Joel" and home an Address with city "Lake Havasu City"
-    let home be joel's home
     say joel's name
-    say home's city
+    say joel's home's city
 done
 ```
 
@@ -282,20 +281,13 @@ Joel
 Lake Havasu City
 ```
 
-Note the two steps at the end: first `let home be joel's home`,
-then `home's city`. In v0.3 you read one field at a time, naming
-the inner record before reading inside it. It is one extra line,
-and it reads clearly — which, in Humble, is the point. The
-compiler does warn about it, honestly: `home` is a second name
-for the record inside `joel`, and chapter 11 explained that a
-record will have one owner in v0.4:
-
-```text
-Line 12: warning: this will be an error in v0.4: 'home' would be a second name for the record in joel's home, and a record has one owner. Read it through 'joel', or write 'a copy of joel's home' for a second record.
-```
-
-The program still runs as shown; reading through the owner in
-one step arrives with the rest of v0.4. Also note
+Note the last line: `joel's home's city` reads through the owner
+in one step, the way you would say it. Naming the inner record
+first — `let home be joel's home` — would make `home` a second
+name for the record inside `joel`, and chapter 11 explained that
+a record will have one owner in v0.4, so the compiler warns about
+that form and suggests reading through `joel`, or
+`a copy of joel's home` for a real second record. Also note
 `an Address`, not `a Address`: both `a` and `an` work, so write
 whichever sounds right.
 
@@ -481,7 +473,9 @@ Joel
   other records. Records live in lists, pass to tasks, and come
   back from tasks, under the same lend/give rules as everything
   else.
-- Honest limits: records are shared when named, a whole record
-  cannot be said or compared, and nothing is freed yet.
+- Honest limits: records are shared when named (with a warning;
+  `a copy of` is the honest second record), a whole record
+  cannot be said or compared, and only single-owner records are
+  freed yet.
 
 Next: [Files and arguments](13-files-and-arguments.md)

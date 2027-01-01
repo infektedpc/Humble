@@ -286,11 +286,13 @@ class PhaseTwoWarningTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
     def test_book_docs_wiki_zero_warnings_except_taught(self):
-        # Two snippets teach the pattern on purpose and quote the
-        # warning in the prose: ch11 shared names, ch12 nested home.
+        # One snippet teaches the pattern on purpose and quotes
+        # its warning in the prose: ch11 shared names. (Ch12's
+        # nested-home snippet was resolved in phase 3 by reading
+        # through the owner: joel's home's city.)
         sys.path.insert(0, os.path.dirname(__file__))
         from test_examples import book_programs
-        taught = {"let same be names", "let home be joel's home"}
+        taught = {"let same be names"}
         seen_taught = set()
         offenders = []
         for page, _i, source, _expected in book_programs():
@@ -440,6 +442,179 @@ class PhaseOneFreeingTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, "3000\n")
             self.assertNotIn("LeakSanitizer", result.stderr)
+
+
+class PhaseThreeOwnershipTests(unittest.TestCase):
+    """v0.4 phase 3: given, a copy of, through-owner forms, and
+    the self-hosted compiler rewritten to zero warnings. Warnings
+    are still warnings; phase 4 turns them into errors."""
+
+    def test_selfhost_zero_ownership_warnings(self):
+        root = os.path.join(EXAMPLES, "..")
+        for name in ("compiler.hum", "parser.hum", "lexer.hum"):
+            path = os.path.join(root, "selfhost", name)
+            with open(path, encoding="utf-8") as f:
+                source = f.read()
+            warnings = humble.ownership_warnings_source(
+                source, base_dir=os.path.dirname(path),
+                source_path=path)
+            self.assertEqual(warnings, [], name)
+
+    def test_given_parameter_keeps_the_value(self):
+        code, out, _ = run_source(
+            "record Node:\n"
+            "    children is a list of Node\n"
+            "done\n"
+            "to add_child a changeable parent as Node and a given "
+            "child as Node:\n"
+            "    add child to parent's children\n"
+            "done\n"
+            "main:\n"
+            "    changeable kids be an empty list of Node\n"
+            "    changeable root be a Node with children kids\n"
+            "    changeable leaf_kids be an empty list of Node\n"
+            "    let leaf be a Node with children leaf_kids\n"
+            "    add_child(root, give leaf)\n"
+            "    say how many in root's children\n"
+            "done\n")
+        self.assertEqual((code, out), (0, "1\n"))
+        self.assertEqual(humble.ownership_warnings_source(
+            "record Node:\n"
+            "    children is a list of Node\n"
+            "done\n"
+            "to add_child a changeable parent as Node and a given "
+            "child as Node:\n"
+            "    add child to parent's children\n"
+            "done\n"
+            "main:\n"
+            "    say \"hi\"\n"
+            "done\n"), [])
+
+    def test_given_parameter_refuses_plain_or_lent_name(self):
+        header = (
+            "to keep a given items as list of text:\n"
+            "    say how many in items\n"
+            "done\n"
+            "main:\n"
+            "    changeable names be a list of \"Joel\"\n")
+        for call in ("keep(names)\n", "keep(lend names)\n"):
+            with self.assertRaises(humble.HumbleError) as caught:
+                humble.compile_source(header + "    " + call + "done\n")
+            self.assertIn("keeps items, so it must be given, not lent",
+                          str(caught.exception))
+            self.assertIn("'give names'", str(caught.exception))
+            self.assertIn("'a copy of names'", str(caught.exception))
+        # A fresh value and a copy are both fine to give.
+        code, out, _ = run_source(
+            header +
+            "    keep(a copy of names)\n"
+            "    keep(a list of \"Erin\")\n"
+            "    say how many in names\n"
+            "done\n")
+        self.assertEqual((code, out), (0, "1\n1\n1\n"))
+
+    def test_given_is_not_a_reserved_word(self):
+        # Corpus p098 uses `given` as a plain name; the header
+        # phrase is contextual, so that keeps working.
+        code, out, _ = run_source(
+            "main:\n"
+            "    let given be 41\n"
+            "    say given + 1\n"
+            "done\n")
+        self.assertEqual((code, out), (0, "42\n"))
+
+    def test_copy_of_is_deep(self):
+        code, out, _ = run_source(
+            "record Address:\n"
+            "    city is text\n"
+            "done\n"
+            "record Person:\n"
+            "    home is Address\n"
+            "    tags is a list of text\n"
+            "done\n"
+            "main:\n"
+            "    changeable joel be a Person with home (an Address "
+            "with city \"Lake\") and tags a list of \"a\"\n"
+            "    changeable same be a copy of joel\n"
+            "    add \"b\" to same's tags\n"
+            "    set same's home's city to \"Elsewhere\"\n"
+            "    say joel's home's city\n"
+            "    say same's home's city\n"
+            "    say how many in joel's tags\n"
+            "    say how many in same's tags\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    changeable copied be a copy of names\n"
+            "    add \"Erin\" to copied\n"
+            "    say how many in names\n"
+            "    say how many in copied\n"
+            "done\n")
+        self.assertEqual((code, out),
+                         (0, "Lake\nElsewhere\n1\n2\n1\n2\n"))
+
+    def test_copy_of_maybe_outcome_and_text(self):
+        code, out, _ = run_source(
+            "main:\n"
+            "    let boxed as maybe list of text be some a list "
+            "of \"a\"\n"
+            "    changeable copied_box be a copy of boxed\n"
+            "    when copied_box is:\n"
+            "        some items:\n"
+            "            say how many in items\n"
+            "        nothing:\n"
+            "            say \"none\"\n"
+            "    done\n"
+            "    let outcome_value as outcome text be failed \"nope\"\n"
+            "    let copied_result be a copy of outcome_value\n"
+            "    when copied_result is:\n"
+            "        worked word:\n"
+            "            say word\n"
+            "        failed reason:\n"
+            "            say reason\n"
+            "    done\n"
+            "    let greeting be \"hi\" + \"!\"\n"
+            "    let copied_greeting be a copy of greeting\n"
+            "    say copied_greeting\n"
+            "done\n")
+        self.assertEqual((code, out), (0, "1\nnope\nhi!\n"))
+
+    def test_nested_field_read_and_through_owner_forms(self):
+        code, out, _ = run_source(
+            "record Address:\n"
+            "    city is text\n"
+            "done\n"
+            "record Person:\n"
+            "    home is Address\n"
+            "    tags is a list of text\n"
+            "done\n"
+            "main:\n"
+            "    changeable joel be a Person with home (an Address "
+            "with city \"Lake\") and tags an empty list of text\n"
+            "    add \"a\" to joel's tags\n"
+            "    say joel's home's city\n"
+            "    say how many in joel's tags\n"
+            "    changeable rows be a list of a list of \"x\"\n"
+            "    add \"y\" to item 1 in rows\n"
+            "    say how many in item 1 in rows\n"
+            "    changeable people be a list of joel\n"
+            "    set the city of the home of item 1 in people to "
+            "\"Moved\"\n"
+            "    say joel's home's city\n"
+            "done\n")
+        self.assertEqual((code, out), (0, "Lake\n1\n2\nMoved\n"))
+
+    def test_through_owner_needs_changeable_root(self):
+        with self.assertRaises(humble.HumbleError) as caught:
+            humble.compile_source(
+                "record Bag:\n"
+                "    items is a list of text\n"
+                "done\n"
+                "main:\n"
+                "    let bag be a Bag with items an empty list "
+                "of text\n"
+                "    add \"x\" to bag's items\n"
+                "done\n")
+        self.assertIn("not changeable", str(caught.exception))
+
 
 
 class LanguageTests(unittest.TestCase):
@@ -1635,6 +1810,100 @@ class StageOneCodegenTests(unittest.TestCase):
         code, out = self.run_compiled(
             stage2, os.path.join(root, "examples", "greet.hum"))
         self.assertEqual((code, out), (0, "Hello, Joel\nHello, Joel\n"))
+
+
+    def run_stage1_source(self, source, args=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "program.hum")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(source)
+            return self.run_compiled(self.stage1, target, args)
+
+    def compile_stage1_source(self, source):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "program.hum")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(source)
+            return self.compile_with(self.stage1, target)
+
+    def test_stage1_new_ownership_forms(self):
+        code, out = self.run_stage1_source(
+            "record Address:\n"
+            "    city is text\n"
+            "done\n"
+            "record Person:\n"
+            "    home is Address\n"
+            "    tags is a list of text\n"
+            "done\n"
+            "to keep a changeable people as list of Person and a "
+            "given person as Person:\n"
+            "    add person to people\n"
+            "done\n"
+            "main:\n"
+            "    changeable people be an empty list of Person\n"
+            "    let joel be a Person with home (an Address with "
+            "city \"Lake\") and tags a list of \"a\"\n"
+            "    say joel's home's city\n"
+            "    changeable same be a copy of joel\n"
+            "    add \"b\" to same's tags\n"
+            "    say how many in joel's tags\n"
+            "    say how many in same's tags\n"
+            "    keep(people, give same)\n"
+            "    say how many in people\n"
+            "    changeable rows be a list of a list of \"x\"\n"
+            "    add \"y\" to item 1 in rows\n"
+            "    say how many in item 1 in rows\n"
+            "done\n")
+        self.assertEqual((code, out), (0, "Lake\n1\n2\n1\n2\n"))
+
+    def test_stage1_warnings_match_stage0(self):
+        source = (
+            "main:\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    changeable same be names\n"
+            "    add \"Erin\" to same\n"
+            "    say how many in names\n"
+            "done\n")
+        asm = self.compile_stage1_source(source)
+        for warning in humble.ownership_warnings_source(source):
+            self.assertIn("# " + warning, asm)
+        code, out = self.run_stage1_source(source)
+        self.assertEqual((code, out), (0, "2\n"))
+
+    def test_stage1_freeing_emission(self):
+        asm = self.compile_stage1_source(
+            "main:\n"
+            "    repeat 2 times:\n"
+            "        let joined be \"hello\" + \" world\"\n"
+            "        let numbers be a list of 1, 2, 3\n"
+            "        say joined\n"
+            "        say how many in numbers\n"
+            "    done\n"
+            "    say \"a\" + \"b\"\n"
+            "done\n")
+        self.assertIn("call humble_free_value  # free joined", asm)
+        self.assertIn("call humble_free_list  # free numbers", asm)
+        self.assertIn("free the joined text (said once)", asm)
+
+    def test_stage1_given_refusal_is_plain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "bad.hum")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(
+                    "to keep a given items as list of text:\n"
+                    "    say how many in items\n"
+                    "done\n"
+                    "main:\n"
+                    "    changeable names be a list of \"Joel\"\n"
+                    "    keep(names)\n"
+                    "done\n")
+            result = subprocess.run(
+                [self.stage1, target], capture_output=True,
+                text=True, timeout=10)
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("keeps items, so it must be given",
+                          result.stdout)
+            self.assertNotIn(".text", result.stdout)
 
     def test_stage1_problems_are_plain_and_emit_no_assembly(self):
         bad_programs = {

@@ -18,20 +18,24 @@ Nothing below claims to exist before it does.
   corpus programs to the exact expected output.
 - Stage 2: self-compile fixpoint proven — stage 1 compiles itself
   to byte-identical assembly.
-- v0.4 ownership phases 0-2: `--ownership-report` measurement,
+- v0.4 ownership phases 0-3: `--ownership-report` measurement,
   shallow freeing of fresh values with a single provable owner,
-  and plain warnings for the patterns v0.4 will refuse (stage 0;
-  no new errors, no meaning change; examples, corpus and book at
-  zero warnings except two taught, quoted book warnings).
+  plain warnings for the patterns v0.4 will refuse, `given`
+  parameters, `a copy of` (deep), nested field reads and
+  through-owner add/set, the self-hosted compiler rewritten to
+  zero warnings, and stage-1 warning/freeing parity with the
+  stage-2 fixpoint byte-identical. No meaning change for existing
+  programs; examples, corpus and book at zero warnings except one
+  taught, quoted book warning (ch11).
 
 ## Next
 
 1. Grow stage 1 toward stage 0's plainest error messages and
    contract proving, now that it compiles itself.
 2. Asking the user for input (arguments and files work today).
-3. v0.4 ownership phases 3-4: self-hosted compiler rewrite to
-   zero warnings, stage-1 checker parity, then errors on. Deep
-   freeing and text counting come with the checker.
+3. v0.4 ownership phase 4: warnings become errors, version bumps
+   to v0.4.0, book ch11 rewritten. Deep freeing and text counting
+   come with the checker.
 4. Unicode text (today: bytes, equal to letters only for ASCII).
 5. Generics and abilities (traits), in plain wording.
 6. Lifetimes and a real borrow checker behind `lend`/`give`.

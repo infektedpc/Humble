@@ -44,8 +44,7 @@ record Cursor:
     line is a number
     stop_and is a number
     problem is text
-    choices is a list of ChoiceDecl
-    records is a list of RecordDecl
+    choices is a list of text
 done
 
 record ParserState:
@@ -62,26 +61,25 @@ to make_node a kind and a value and a node_line:
     give back a Node with kind kind and value value and line node_line and children kids
 done
 
-to node_with a kind and a value and a node_line and a children as list of Node:
+to node_with a kind and a value and a node_line and a given children as list of Node:
     give back a Node with kind kind and value value and line node_line and children children
 done
 
-to add_child a changeable parent as Node and a child as Node:
-    changeable kids be parent's children
-    add child to kids
+to add_child a changeable parent as Node and a given child as Node:
+    add child to parent's children
 done
 
-to wrap_node a kind and a value and a node_line and a only as Node:
+to wrap_node a kind and a value and a node_line and a given only as Node:
     changeable kids be an empty list of Node
     add only to kids
-    give back node_with(kind, value, node_line, kids)
+    give back node_with(kind, value, node_line, give kids)
 done
 
-to pair_node a kind and a value and a node_line and a left as Node and a right as Node:
+to pair_node a kind and a value and a node_line and a given left as Node and a given right as Node:
     changeable kids be an empty list of Node
     add left to kids
     add right to kids
-    give back node_with(kind, value, node_line, kids)
+    give back node_with(kind, value, node_line, give kids)
 done
 
 to is_reserved a word:
@@ -137,12 +135,15 @@ done
 
 # Which choice owns this case name, if exactly one does. Gives
 # back "" for none, and "?" when more than one choice has it.
-to case_owner a choices as list of ChoiceDecl and a wanted:
+# Cursor choices are encoded as "Name|case|case" text, so making
+# a cursor does not deep-copy every declaration each line.
+to case_owner a choices as list of text and a wanted:
     changeable owner be ""
-    for each decl in choices:
-        if decl's cases contains wanted:
+    for each encoded in choices:
+        let parts be split encoded by "|"
+        if parts contains wanted:
             if owner is empty:
-                set owner to decl's name
+                set owner to item 1 in parts
             otherwise:
                 set owner to "?"
             done
@@ -166,23 +167,28 @@ to peek_token a cursor as Cursor and a ahead:
     if index is more than how many in cursor's tokens:
         give back a Token with kind "" and value "" and line cursor's line
     done
-    give back item index in cursor's tokens
+    give back a copy of item index in cursor's tokens
 done
 
 to peek_kind a cursor as Cursor and a ahead:
-    let token be peek_token(cursor, ahead)
-    give back token's kind
+    changeable index be cursor's pos + ahead
+    if index is more than how many in cursor's tokens:
+        give back ""
+    done
+    give back the kind of item index in cursor's tokens
 done
 
 to peek_value a cursor as Cursor and a ahead:
-    let token be peek_token(cursor, ahead)
-    give back token's value
+    changeable index be cursor's pos + ahead
+    if index is more than how many in cursor's tokens:
+        give back ""
+    done
+    give back the value of item index in cursor's tokens
 done
 
 to peek_word a cursor as Cursor and a ahead:
-    let token be peek_token(cursor, ahead)
-    if token's kind is "word":
-        give back token's value
+    if peek_kind(cursor, ahead) is "word":
+        give back peek_value(cursor, ahead)
     done
     give back ""
 done
@@ -253,7 +259,7 @@ to parse_or a changeable cursor as Cursor:
     repeat while peek_word(cursor, 0) is "or" and cursor's problem is empty:
         take_token(cursor)
         let right be parse_and(cursor)
-        set left to pair_node("or", "", cursor's line, left, right)
+        set left to pair_node("or", "", cursor's line, give left, give right)
     done
     give back left
 done
@@ -263,7 +269,7 @@ to parse_and a changeable cursor as Cursor:
     repeat while peek_word(cursor, 0) is "and" and cursor's stop_and is 0 and cursor's problem is empty:
         take_token(cursor)
         let right be parse_not(cursor)
-        set left to pair_node("and", "", cursor's line, left, right)
+        set left to pair_node("and", "", cursor's line, give left, give right)
     done
     give back left
 done
@@ -277,7 +283,7 @@ to parse_not a changeable cursor as Cursor:
 done
 
 to parse_comparison a changeable cursor as Cursor:
-    let left be parse_additive(cursor)
+    changeable left be parse_additive(cursor)
     let word be peek_word(cursor, 0)
     if word is "is":
         take_token(cursor)
@@ -290,16 +296,20 @@ to parse_comparison a changeable cursor as Cursor:
         if (next_word is "some" or next_word is "nothing") and negated is no:
             take_token(cursor)
             if next_word is "some":
-                give back wrap_node("is-some", "some", cursor's line, left)
+                set left to wrap_node("is-some", "some", cursor's line, give left)
+                give back left
             done
-            give back wrap_node("is-some", "nothing", cursor's line, left)
+            set left to wrap_node("is-some", "nothing", cursor's line, give left)
+            give back left
         done
         if next_word is "empty":
             take_token(cursor)
             if negated:
-                give back wrap_node("is-empty", "not empty", cursor's line, left)
+                set left to wrap_node("is-empty", "not empty", cursor's line, give left)
+                give back left
             done
-            give back wrap_node("is-empty", "empty", cursor's line, left)
+            set left to wrap_node("is-empty", "empty", cursor's line, give left)
+            give back left
         done
         if (next_word is "more" or next_word is "less") and peek_word(cursor, 1) is "than":
             take_token(cursor)
@@ -313,7 +323,8 @@ to parse_comparison a changeable cursor as Cursor:
             otherwise if negated:
                 set op to ">="
             done
-            give back pair_node("compare", op, cursor's line, left, parse_additive(cursor))
+            set left to pair_node("compare", op, cursor's line, give left, parse_additive(cursor))
+            give back left
         done
         if next_word is "at" and (peek_word(cursor, 1) is "least" or peek_word(cursor, 1) is "most"):
             take_token(cursor)
@@ -327,29 +338,36 @@ to parse_comparison a changeable cursor as Cursor:
             otherwise if negated:
                 set op to ">"
             done
-            give back pair_node("compare", op, cursor's line, left, parse_additive(cursor))
+            set left to pair_node("compare", op, cursor's line, give left, parse_additive(cursor))
+            give back left
         done
         if negated:
-            give back pair_node("compare", "!=", cursor's line, left, parse_additive(cursor))
+            set left to pair_node("compare", "!=", cursor's line, give left, parse_additive(cursor))
+            give back left
         done
-        give back pair_node("compare", "==", cursor's line, left, parse_additive(cursor))
+        set left to pair_node("compare", "==", cursor's line, give left, parse_additive(cursor))
+        give back left
     done
     if word is "worked" or word is "failed":
         take_token(cursor)
-        give back wrap_node("is-worked", word, cursor's line, left)
+        set left to wrap_node("is-worked", word, cursor's line, give left)
+        give back left
     done
     if word is "starts" and peek_word(cursor, 1) is "with":
         take_token(cursor)
         take_token(cursor)
-        give back pair_node("starts-with", "", cursor's line, left, parse_additive(cursor))
+        set left to pair_node("starts-with", "", cursor's line, give left, parse_additive(cursor))
+        give back left
     done
     if word is "contains":
         take_token(cursor)
-        give back pair_node("contains", "", cursor's line, left, parse_additive(cursor))
+        set left to pair_node("contains", "", cursor's line, give left, parse_additive(cursor))
+        give back left
     done
     if peek_kind(cursor, 0) is "symbol" and " > < >= <= == != " contains " " + peek_value(cursor, 0) + " ":
         let op be take_token(cursor)
-        give back pair_node("compare", op's value, cursor's line, left, parse_additive(cursor))
+        set left to pair_node("compare", op's value, cursor's line, give left, parse_additive(cursor))
+        give back left
     done
     give back left
 done
@@ -359,7 +377,7 @@ to parse_additive a changeable cursor as Cursor:
     repeat while peek_kind(cursor, 0) is "symbol" and (peek_value(cursor, 0) is "+" or peek_value(cursor, 0) is "-") and cursor's problem is empty:
         let op be take_token(cursor)
         let right be parse_term(cursor)
-        set left to pair_node("binary", op's value, cursor's line, left, right)
+        set left to pair_node("binary", op's value, cursor's line, give left, give right)
     done
     give back left
 done
@@ -369,7 +387,7 @@ to parse_term a changeable cursor as Cursor:
     repeat while peek_kind(cursor, 0) is "symbol" and (peek_value(cursor, 0) is "*" or peek_value(cursor, 0) is "/" or peek_value(cursor, 0) is "%") and cursor's problem is empty:
         let op be take_token(cursor)
         let right be parse_unary(cursor)
-        set left to pair_node("binary", op's value, cursor's line, left, right)
+        set left to pair_node("binary", op's value, cursor's line, give left, give right)
     done
     give back left
 done
@@ -406,6 +424,12 @@ done
 to parse_prefix a changeable cursor as Cursor:
     let word be peek_word(cursor, 0)
     let second be peek_word(cursor, 1)
+    if (word is "a" or word is "an") and second is "copy" and peek_word(cursor, 2) is "of":
+        take_token(cursor)
+        take_token(cursor)
+        take_token(cursor)
+        give back wrap_node("copy", "", cursor's line, parse_unary(cursor))
+    done
     if (word is "a" or word is "an") and starts_capital(second) and peek_word(cursor, 2) is "with":
         take_token(cursor)
         let record_token be take_token(cursor)
@@ -428,7 +452,7 @@ to parse_prefix a changeable cursor as Cursor:
             set cursor's stop_and to cursor's stop_and + 1
             let value be parse_comparison(cursor)
             set cursor's stop_and to cursor's stop_and - 1
-            add_child(node, wrap_node("field-value", field, cursor's line, value))
+            add_child(node, wrap_node("field-value", field, cursor's line, give value))
             if peek_word(cursor, 0) is "and":
                 take_token(cursor)
             otherwise:
@@ -487,13 +511,13 @@ to parse_prefix a changeable cursor as Cursor:
         take_token(cursor)
         let index be parse_unary(cursor)
         expect_word(cursor, "in", "Write: item 2 in names (counting from 1)")
-        give back pair_node("item", "", cursor's line, index, parse_unary(cursor))
+        give back pair_node("item", "", cursor's line, give index, parse_unary(cursor))
     done
     if word is "letter":
         take_token(cursor)
         let index be parse_unary(cursor)
         expect_word(cursor, "of", "Write: letter 2 of word (counting from 1)")
-        give back pair_node("letter", "", cursor's line, index, parse_unary(cursor))
+        give back pair_node("letter", "", cursor's line, give index, parse_unary(cursor))
     done
     if word is "the" and (second is "first" or second is "last") and peek_word(cursor, 2) is "letter" and peek_word(cursor, 3) is "of":
         take_token(cursor)
@@ -515,19 +539,19 @@ to parse_prefix a changeable cursor as Cursor:
         add start to kids
         add finish to kids
         add parse_unary(cursor) to kids
-        give back node_with("slice", "", cursor's line, kids)
+        give back node_with("slice", "", cursor's line, give kids)
     done
     if word is "split":
         take_token(cursor)
         let text be parse_unary(cursor)
         expect_word(cursor, "by", "Write: split word by a separator in quotes")
-        give back pair_node("split", "", cursor's line, text, parse_unary(cursor))
+        give back pair_node("split", "", cursor's line, give text, parse_unary(cursor))
     done
     if word is "join":
         take_token(cursor)
         let items be parse_unary(cursor)
         expect_word(cursor, "with", "Write: join names with a separator in quotes")
-        give back pair_node("join", "", cursor's line, items, parse_unary(cursor))
+        give back pair_node("join", "", cursor's line, give items, parse_unary(cursor))
     done
     if (word is "upper" or word is "lower") and second is "case" and peek_word(cursor, 2) is "of":
         take_token(cursor)
@@ -549,7 +573,7 @@ to parse_prefix a changeable cursor as Cursor:
         add old to kids
         add new_text to kids
         add parse_unary(cursor) to kids
-        give back node_with("replace", "", cursor's line, kids)
+        give back node_with("replace", "", cursor's line, give kids)
     done
     if word is "some":
         take_token(cursor)
@@ -583,7 +607,7 @@ to parse_prefix a changeable cursor as Cursor:
             take_token(cursor)
         done
         expect_word(cursor, "file", "Write: write contents to the file, then the path in quotes")
-        give back pair_node("write-file", "", cursor's line, value, parse_unary(cursor))
+        give back pair_node("write-file", "", cursor's line, give value, parse_unary(cursor))
     done
     give back make_node("none", "", cursor's line)
 done
@@ -617,13 +641,23 @@ to parse_atom a changeable cursor as Cursor:
                 cursor_fail(cursor, "'" + owner + "' is a Humble word, so it cannot be a name here.")
                 give back make_node("none", "", cursor's line)
             done
-            let field be peek_word(cursor, 0)
+            changeable field be peek_word(cursor, 0)
             if field is empty or is_reserved(field):
                 cursor_fail(cursor, "After " + token's value + " I need a field name, like: " + token's value + " name")
                 give back make_node("none", "", cursor's line)
             done
             take_token(cursor)
-            give back wrap_node("field-access", field, cursor's line, make_node("name", owner, cursor's line))
+            changeable node be make_node("name", owner, cursor's line)
+            repeat while length of field is more than 2 and letters (length of field - 1) to length of field of field is "'s":
+                set node to wrap_node("field-access", letters 1 to (length of field - 2) of field, cursor's line, give node)
+                set field to peek_word(cursor, 0)
+                if field is empty or is_reserved(field):
+                    cursor_fail(cursor, "After that I need a field name, like: joel's home's city")
+                    give back make_node("none", "", cursor's line)
+                done
+                take_token(cursor)
+            done
+            give back wrap_node("field-access", field, cursor's line, give node)
         done
         if token's value is "the" and peek_word(cursor, 0) is "result":
             take_token(cursor)
@@ -697,7 +731,7 @@ to peek_line a state as ParserState:
         changeable no_tokens be an empty list of Token
         give back a SourceLine with number 0 and tokens no_tokens
     done
-    give back item state's pos in state's lines
+    give back a copy of item state's pos in state's lines
 done
 
 to line_word a line as SourceLine and a ahead:
@@ -705,9 +739,8 @@ to line_word a line as SourceLine and a ahead:
     if index is more than how many in line's tokens:
         give back ""
     done
-    let token be item index in line's tokens
-    if token's kind is "word":
-        give back token's value
+    if the kind of item index in line's tokens is "word":
+        give back the value of item index in line's tokens
     done
     give back ""
 done
@@ -717,8 +750,7 @@ to line_value a line as SourceLine and a ahead:
     if index is more than how many in line's tokens:
         give back ""
     done
-    let token be item index in line's tokens
-    give back token's value
+    give back the value of item index in line's tokens
 done
 
 to line_kind a line as SourceLine and a ahead:
@@ -726,8 +758,7 @@ to line_kind a line as SourceLine and a ahead:
     if index is more than how many in line's tokens:
         give back ""
     done
-    let token be item index in line's tokens
-    give back token's kind
+    give back the kind of item index in line's tokens
 done
 
 to line_is_done a line as SourceLine:
@@ -756,14 +787,22 @@ to tokens_between a line as SourceLine and a first and a last:
     changeable picked be an empty list of Token
     changeable index be first
     repeat while index is at most last and index is at most how many in line's tokens:
-        add item index in line's tokens to picked
+        add a copy of item index in line's tokens to picked
         set index to index + 1
     done
     give back picked
 done
 
 to cursor_for a state as ParserState and a line as SourceLine and a first and a last:
-    give back a Cursor with tokens tokens_between(line, first, last) and pos 1 and line line's number and stop_and 0 and problem "" and choices state's choices and records state's records
+    changeable encoded be an empty list of text
+    for each decl in state's choices:
+        changeable text_value be decl's name
+        for each case_name in decl's cases:
+            set text_value to text_value + "|" + case_name
+        done
+        add text_value to encoded
+    done
+    give back a Cursor with tokens tokens_between(line, first, last) and pos 1 and line line's number and stop_and 0 and problem "" and choices encoded
 done
 
 to check_cursor a changeable state as ParserState and a cursor as Cursor:
@@ -778,7 +817,7 @@ done
 to prescan_declarations a changeable state as ParserState:
     changeable index be 1
     repeat while index is at most how many in state's lines and state's problem is empty:
-        let line be item index in state's lines
+        let line be a copy of item index in state's lines
         let first be line_word(line, 0)
         if (first is "choice" or first is "record") and how many in line's tokens is 3 and line_value(line, 2) is ":":
             let name be line_word(line, 1)
@@ -789,7 +828,7 @@ to prescan_declarations a changeable state as ParserState:
             set index to index + 1
             changeable closed be no
             repeat while index is at most how many in state's lines and closed is no:
-                let inner be item index in state's lines
+                let inner be a copy of item index in state's lines
                 if line_is_done(inner):
                     set closed to yes
                 otherwise:
@@ -798,11 +837,9 @@ to prescan_declarations a changeable state as ParserState:
                 set index to index + 1
             done
             if first is "choice":
-                changeable choices be state's choices
-                add a ChoiceDecl with name name and cases names to choices
+                add a ChoiceDecl with name name and cases a copy of names to state's choices
             otherwise:
-                changeable records be state's records
-                add a RecordDecl with name name and fields names to records
+                add a RecordDecl with name name and fields a copy of names to state's records
             done
         otherwise:
             set index to index + 1
@@ -936,8 +973,13 @@ to parse_task_header a changeable state as ParserState and a line as SourceLine:
             take_token(cursor)
         otherwise:
             changeable mutable be no
-            if word is "changeable":
-                set mutable to yes
+            changeable given be no
+            repeat while word is "changeable" or word is "given":
+                if word is "changeable":
+                    set mutable to yes
+                otherwise:
+                    set given to yes
+                done
                 take_token(cursor)
                 set word to peek_word(cursor, 0)
             done
@@ -951,8 +993,11 @@ to parse_task_header a changeable state as ParserState and a line as SourceLine:
                 add word to seen
                 take_token(cursor)
                 changeable shown be word
+                if given:
+                    set shown to "given " + shown
+                done
                 if mutable:
-                    set shown to "changeable " + word
+                    set shown to "changeable " + shown
                 done
                 if peek_word(cursor, 0) is "as":
                     take_token(cursor)
@@ -1008,8 +1053,7 @@ to parse_body a changeable state as ParserState and a top and a stop_case and a 
     if state's problem is empty:
         changeable last_line be 1
         if how many in state's lines is more than 0:
-            let last be item how many in state's lines in state's lines
-            set last_line to last's number
+            set last_line to the number of item how many in state's lines in state's lines
         done
         state_fail(state, last_line, "This block never ends. I expected a line that just says: done")
     done
@@ -1017,13 +1061,13 @@ to parse_body a changeable state as ParserState and a top and a stop_case and a 
 done
 
 to parse_if_rest a changeable state as ParserState and a cond as Node and a line_number and a stop_case:
-    changeable node be wrap_node("if", "", line_number, cond)
+    changeable node be wrap_node("if", "", line_number, give cond)
     let then_body be parse_body(state, no, stop_case, no)
     changeable then_node be make_node("then", "", line_number)
-    add_child(node, then_node)
     for each stmt in then_body:
-        add_child(then_node, stmt)
+        add_child(then_node, give stmt)
     done
+    add_child(node, give then_node)
     let ended be state's ended_by_done
     let next_line be peek_line(state)
     if ended is no and line_word(next_line, 0) is "otherwise" and line_ends_colon(next_line):
@@ -1035,12 +1079,12 @@ to parse_if_rest a changeable state as ParserState and a cond as Node and a line
         otherwise if how many in next_line's tokens is 2:
             let otherwise_body be parse_body(state, no, stop_case, no)
             for each stmt in otherwise_body:
-                add_child(otherwise_node, stmt)
+                add_child(otherwise_node, give stmt)
             done
         otherwise:
             state_fail(state, next_line's number, "Write 'otherwise:' or 'otherwise if ...:' here.")
         done
-        add_child(node, otherwise_node)
+        add_child(node, give otherwise_node)
     done
     give back node
 done
@@ -1054,21 +1098,21 @@ to validate_when a changeable state as ParserState and a line_number and a keys 
         add key to seen
     done
     if state's problem is not empty:
-        give back keys
+        give back seen
     done
     if (seen contains "some") or (seen contains "nothing"):
         if (seen contains "some") and (seen contains "nothing") and how many in seen is 2:
-            give back keys
+            give back seen
         done
         state_fail(state, line_number, "A 'when' over a maybe must handle both some and nothing, and nothing else.")
-        give back keys
+        give back seen
     done
     if (seen contains "worked") or (seen contains "failed"):
         if (seen contains "worked") and (seen contains "failed") and how many in seen is 2:
-            give back keys
+            give back seen
         done
         state_fail(state, line_number, "A 'when' over an outcome must handle both worked and failed, and nothing else.")
-        give back keys
+        give back seen
     done
     for each decl in state's choices:
         changeable all_known be yes
@@ -1083,10 +1127,10 @@ to validate_when a changeable state as ParserState and a line_number and a keys 
                     state_fail(state, line_number, "This 'when' does not handle the case '" + case_name + "' of " + decl's name + ". Every case must be handled.")
                 done
             done
-            give back keys
+            give back seen
         done
     done
-    give back keys
+    give back seen
 done
 
 to parse_when a changeable state as ParserState and a line as SourceLine and a stop_case:
@@ -1095,7 +1139,7 @@ to parse_when a changeable state as ParserState and a line as SourceLine and a s
         set last to last - 1
     done
     let subject be expr_from(state, line, 2, last)
-    changeable node be wrap_node("when", "", line's number, subject)
+    changeable node be wrap_node("when", "", line's number, give subject)
     changeable keys be an empty list of text
     changeable closed be no
     repeat while closed is no and state's problem is empty:
@@ -1140,9 +1184,9 @@ to parse_when a changeable state as ParserState and a line as SourceLine and a s
             changeable case_node be make_node("when-case", shown, case_line's number)
             let case_body be parse_body(state, no, yes, yes)
             for each stmt in case_body:
-                add_child(case_node, stmt)
+                add_child(case_node, give stmt)
             done
-            add_child(node, case_node)
+            add_child(node, give case_node)
         done
     done
     if how many in keys is 0 and state's problem is empty:
@@ -1172,13 +1216,15 @@ to parse_let a changeable state as ParserState and a line as SourceLine and a mu
         set shown to shown + " as " + parse_kind(cursor)
     done
     expect_word(cursor, "be", "To name a value, write: let name be a value in quotes, or: changeable count be 0")
-    let value be parse_expr(cursor)
+    changeable value be parse_expr(cursor)
     finish_cursor(cursor)
     check_cursor(state, cursor)
     if mutable:
-        give back wrap_node("changeable", shown, line's number, value)
+        set value to wrap_node("changeable", shown, line's number, give value)
+        give back value
     done
-    give back wrap_node("let", shown, line's number, value)
+    set value to wrap_node("let", shown, line's number, give value)
+    give back value
 done
 
 to parse_statement a changeable state as ParserState and a line as SourceLine and a top and a stop_case:
@@ -1210,6 +1256,18 @@ to parse_statement a changeable state as ParserState and a line as SourceLine an
         if count is more than 3 and line_word(line, 2) is "to" and line_word(line, 1) is not empty:
             give back wrap_node("set", line_word(line, 1), line's number, expr_from(state, line, 4, count))
         done
+        changeable cursor be cursor_for(state, line, 2, count)
+        let target be parse_expr(cursor)
+        if target's kind is "field-access" and peek_word(cursor, 0) is "to":
+            take_token(cursor)
+            let value be parse_expr(cursor)
+            finish_cursor(cursor)
+            check_cursor(state, cursor)
+            changeable node be make_node("set-to", target's value, line's number)
+            add_child(node, give value)
+            add_child(node, give target)
+            give back node
+        done
         state_fail(state, line's number, "To change a value, write: set count to count - 1")
         give back make_node("none", "", line's number)
     done
@@ -1233,10 +1291,10 @@ to parse_statement a changeable state as ParserState and a line as SourceLine an
     if first is "repeat" and line_ends_colon(line):
         if line_word(line, 1) is "while":
             let cond be expr_from(state, line, 3, count - 1)
-            changeable node be wrap_node("repeat-while", "", line's number, cond)
+            changeable node be wrap_node("repeat-while", "", line's number, give cond)
             let body be parse_body(state, no, stop_case, no)
             for each stmt in body:
-                add_child(node, stmt)
+                add_child(node, give stmt)
             done
             give back node
         done
@@ -1252,10 +1310,10 @@ to parse_statement a changeable state as ParserState and a line as SourceLine an
             let finish be parse_expr(cursor)
             finish_cursor(cursor)
             check_cursor(state, cursor)
-            changeable node be pair_node("repeat-with", name, line's number, start, finish)
+            changeable node be pair_node("repeat-with", name, line's number, give start, give finish)
             let body be parse_body(state, no, stop_case, no)
             for each stmt in body:
-                add_child(node, stmt)
+                add_child(node, give stmt)
             done
             give back node
         done
@@ -1274,10 +1332,10 @@ to parse_statement a changeable state as ParserState and a line as SourceLine an
         done
         finish_cursor(cursor)
         check_cursor(state, cursor)
-        changeable node be wrap_node("repeat-times", shown, line's number, count_node)
+        changeable node be wrap_node("repeat-times", shown, line's number, give count_node)
         let body be parse_body(state, no, stop_case, no)
         for each stmt in body:
-            add_child(node, stmt)
+            add_child(node, give stmt)
         done
         give back node
     done
@@ -1288,10 +1346,10 @@ to parse_statement a changeable state as ParserState and a line as SourceLine an
             give back make_node("none", "", line's number)
         done
         let items be expr_from(state, line, 5, count - 1)
-        changeable node be wrap_node("for-each", name, line's number, items)
+        changeable node be wrap_node("for-each", name, line's number, give items)
         let body be parse_body(state, no, stop_case, no)
         for each stmt in body:
-            add_child(node, stmt)
+            add_child(node, give stmt)
         done
         give back node
     done
@@ -1299,15 +1357,25 @@ to parse_statement a changeable state as ParserState and a line as SourceLine an
         changeable cursor be cursor_for(state, line, 2, count)
         let value be parse_expr(cursor)
         expect_word(cursor, "to", "To grow a list, write: add a name in quotes to names")
-        let name be peek_word(cursor, 0)
-        if name is empty or is_reserved(name):
-            cursor_fail(cursor, "To grow a list, write: add a name in quotes to names")
-        otherwise:
-            take_token(cursor)
-        done
+        let target be parse_expr(cursor)
         finish_cursor(cursor)
         check_cursor(state, cursor)
-        give back wrap_node("add", name, line's number, value)
+        changeable node be make_node("none", "", line's number)
+        changeable through_owner be no
+        if target's kind is "name":
+            set node to make_node("add", target's value, line's number)
+        otherwise if target's kind is "field-access" or target's kind is "item" or target's kind is "first" or target's kind is "last":
+            set node to make_node("add-to", "", line's number)
+            set through_owner to yes
+        otherwise:
+            state_fail(state, line's number, "To grow a list, write: add a name in quotes to names, or add it through its owner: add line to state's out")
+            give back node
+        done
+        add_child(node, give value)
+        if through_owner:
+            add_child(node, give target)
+        done
+        give back node
     done
     if first is "when" and line_ends_colon(line):
         give back parse_when(state, line, stop_case)
@@ -1318,7 +1386,7 @@ to parse_statement a changeable state as ParserState and a line as SourceLine an
     done
     let expr be expr_from(state, line, 1, count)
     if expr's kind is "call" or expr's kind is "read-file" or expr's kind is "write-file":
-        give back wrap_node("do", "", line's number, expr)
+        give back wrap_node("do", "", line's number, give expr)
     done
     if state's problem is empty:
         state_fail(state, line's number, "I do not understand this line. I know: let, changeable, set, say, give back, if, repeat, for each, when, add, needs, promises, done.")
@@ -1361,9 +1429,9 @@ to parse_program a changeable state as ParserState:
             changeable node be make_node("main", "", line's number)
             let body be parse_body(state, yes, no, no)
             for each stmt in body:
-                add_child(node, stmt)
+                add_child(node, give stmt)
             done
-            add_child(program, node)
+            add_child(program, give node)
         otherwise if first is "to" and line_ends_colon(line):
             set seen_code to yes
             changeable node be parse_task_header(state, line)
@@ -1374,9 +1442,9 @@ to parse_program a changeable state as ParserState:
             set state's pos to state's pos + 1
             let body be parse_body(state, yes, no, no)
             for each stmt in body:
-                add_child(node, stmt)
+                add_child(node, give stmt)
             done
-            add_child(program, node)
+            add_child(program, give node)
         otherwise:
             state_fail(state, line's number, "At the top level I expect a task like 'to greet a person:', a choice, a record, a use, or 'main:'.")
         done
@@ -1417,7 +1485,7 @@ to group_lines a tokens as list of Token:
             set current_tokens to an empty list of Token
             set current_number to token's line
         done
-        add token to current_tokens
+        add a copy of token to current_tokens
     done
     if current_number is more than 0:
         add a SourceLine with number current_number and tokens current_tokens to lines
@@ -1441,7 +1509,9 @@ to parse_source a source:
     changeable choices be an empty list of ChoiceDecl
     changeable records be an empty list of RecordDecl
     if lexed's problem is not empty:
-        give back a Parsed with program make_node("program", "", 0) and problem lexed's problem and choices choices and records records
+        changeable no_choices be an empty list of ChoiceDecl
+        changeable no_records be an empty list of RecordDecl
+        give back a Parsed with program make_node("program", "", 0) and problem lexed's problem and choices no_choices and records no_records
     done
     changeable state be a ParserState with lines group_lines(lexed's tokens) and pos 1 and problem "" and choices choices and records records and ended_by_done no
     prescan_declarations(state)

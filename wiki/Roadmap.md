@@ -5,8 +5,8 @@ choices/maybe/outcome, files; v0.3 records, modules, arguments,
 and the stage-1 compiler written in Humble — lexer, parser and
 assembly writer — with the stage-2 self-compile fixpoint proven.
 
-Next: user input; v0.4 ownership (warnings are in; self-hosted
-compiler rewrite, then errors on); Unicode text;
+Next: user input; v0.4 ownership phase 4 (warnings become errors;
+phases 0-3 done, self-hosted compiler at zero warnings); Unicode text;
 generics and abilities; lifetimes; stronger contract proving;
 ARM64; an optimiser that keeps output readable.
 

@@ -134,8 +134,11 @@ remember what you meant.
 
 One honest note: in version 0.3.0, lists are shared when named or
 lent, so adding through one name is seen through the other, and
-lists are not freed yet. You deserve to know that rather than
-discover it by surprise.
+only a list with a single provable owner is freed when its scope
+ends. The compiler warns about second names, because v0.4 will
+refuse them; `a copy of names` makes a real second list, deeply
+copied. You deserve to know that rather than discover it by
+surprise.
 
 ```humble run
 main:
@@ -461,7 +464,9 @@ caller's list untouched. Passing a list plainly, like
 `total(scores)`, already lends it — writing `lend` out loud is
 always optional and means the same thing, for lists, records, and
 every other kind; chapter 11 covers when saying it helps the
-reader. Lists are shared when named or lent, and
-not freed yet, which stays an honest limit of version 0.3.0.
+reader. Lists are shared when named or lent (with a warning,
+because v0.4 will refuse second names; `a copy of` is the honest
+second list), and only single-owner lists are freed yet, which
+stays an honest limit of version 0.3.0.
 
 Next: [Choices, maybe and outcome](09-choices-maybe-and-outcome.md)

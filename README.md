@@ -55,7 +55,9 @@ comments say what the Humble lines meant.
 - Contracts: `needs` (what a task requires) and `promises` (what it
   guarantees about `the result`)
 - Ownership in plain words: `lend` a value to keep using it, `give` it
-  away for good — using it afterwards is a compile-time error
+  away for good — using it afterwards is a compile-time error;
+  `a given child` parameters a task keeps, and `a copy of` for a
+  deep copy
 - Lists: `a list of "Joel", "Erin"`, `an empty list of text`,
   `add "Angel" to names` (changeable lists only), `for each name in
   names:`, `how many in names`, `the first of names`, `item 2 in names`
@@ -165,10 +167,11 @@ targets other than x86-64 Linux. The stage 1 compiler checks less
 than stage 0 in places (contracts are checked at run time rather
 than proved, and some kind mistakes stage 0 names plainly are only
 caught later); stage 0 remains the reference for error messages.
-Joined text, lists, records and maybe/outcome boxes are not freed
-yet, lists and records are shared when named or lent (changing
-through one name is seen through the others), and text work counts
-plain ASCII letters.
+Only values with a single provable owner are freed, and only
+shallowly; shared or escaping values still leak, lists and records
+are shared when named or lent (changing through one name is seen
+through the others, with a plain warning that v0.4 will refuse
+second names), and text work counts plain ASCII letters.
 See [SPEC.md](SPEC.md) for the full picture and the
 [roadmap](docs/roadmap.md), including writing the compiler in
 Humble itself.

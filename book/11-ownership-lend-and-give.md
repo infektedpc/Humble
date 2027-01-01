@@ -254,6 +254,56 @@ first it measures, then it warns, and only later — in v0.4 —
 does a second name for one list become an error. Until then the
 defence is awareness, plus reading the warnings.
 
+When you really want a second list, say so: `a copy of names` is
+always a deep copy — the items, and anything inside them, are
+copied too, so the two lists can change independently:
+
+```humble run
+main:
+    changeable names be a list of "Joel"
+    changeable copied be a copy of names
+    add "Erin" to copied
+    say how many in names
+    say how many in copied
+done
+```
+
+```output
+1
+2
+```
+
+And when a task should *keep* what it is passed — storing it in a
+list or record of its own — its header says `given`:
+
+```humble run
+record Node:
+    children is a list of Node
+done
+
+to add_child a changeable parent as Node and a given child as Node:
+    add child to parent's children
+done
+
+main:
+    changeable kids be an empty list of Node
+    changeable root be a Node with children kids
+    changeable leaf_kids be an empty list of Node
+    let leaf be a Node with children leaf_kids
+    add_child(root, give leaf)
+    say how many in root's children
+done
+```
+
+```output
+1
+```
+
+Passing `leaf` plainly, or lending it, to `add_child` is refused
+with a plain message teaching `give leaf`, a fresh value, or
+`a copy of leaf`. The header told the truth again: this task
+keeps what it is given.
+
 Related honest limits, stated once and plainly:
 
 - There are **no lifetimes** yet. In Rust, a borrow has a

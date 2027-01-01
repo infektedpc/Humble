@@ -56,7 +56,9 @@ harder to read than `needs bottom is not 0`.
 
 No lifetimes or full borrow checker yet; moves are checked
 straight-line and conservatively across blocks. Joined text, lists,
-records and maybe/outcome boxes are allocated and not freed yet.
-Lists and records are shared when named or lent. Text counts
+records and maybe/outcome boxes with a single provable owner are
+freed shallowly; shared or escaping values still leak. Lists and
+records are shared when named or lent, with plain warnings for the
+patterns v0.4 will refuse. Text counts
 bytes, which equals letters only for plain ASCII. One target:
 x86-64 Linux. See [roadmap](roadmap.md).

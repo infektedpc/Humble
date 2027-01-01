@@ -338,6 +338,10 @@ class ExprParser:
 
     def parse_prefix(self):
         w = self.word()
+        # a copy of names  (a fresh, deep copy; v0.4)
+        if w in ("a", "an") and self.word(1) == "copy" and self.word(2) == "of":
+            self.take(); self.take(); self.take()
+            return ("copy", self.line, self.parse_unary())
         # a Person with name "Joel" and age 40
         if w in ("a", "an") and self.word(1) in self.records:
             record = self.word(1)
@@ -515,8 +519,21 @@ class ExprParser:
                                       f"After {val} I need a field name, "
                                       f"like: {val} name")
                 self.take()
-                return ("field", self.line, field,
+                expr = ("field", self.line, field.rstrip("'s") if field.endswith("'s") else field,
                         ("name", self.line, owner))
+                # Nested fields read through the owner in one step:
+                # joel's home's city
+                while field.endswith("'s"):
+                    nxt = self.word()
+                    if nxt is None or nxt in RESERVED:
+                        raise HumbleError(self.line,
+                                          f"After {field} I need a field name, "
+                                          f"like: {field} city")
+                    self.take()
+                    expr = ("field", self.line,
+                            nxt[:-2] if nxt.endswith("'s") else nxt, expr)
+                    field = nxt
+                return expr
             if val == "the" and self.word() == "result":
                 self.take()
                 return ("name", self.line, "result")
@@ -684,6 +701,7 @@ class Parser:
                     self.parse_record(line, text)
                     continue
                 mutable_params = set()
+                given_params = set()
                 if text == "main:":
                     if not is_root:
                         raise HumbleError(
@@ -694,7 +712,7 @@ class Parser:
                     name, params = "main", []
                     self.pos += 1
                 elif text.startswith("to ") and text.endswith(":"):
-                    name, params, mutable_params = self.parse_header(
+                    name, params, mutable_params, given_params = self.parse_header(
                         text[3:-1].strip(), line)
                     self.pos += 1
                 else:
@@ -719,6 +737,7 @@ class Parser:
             functions[name] = {"name": name, "params": params, "body": body,
                                "contracts": contracts, "line": line,
                                "mutable_params": mutable_params,
+                               "given_params": given_params,
                                "file": file, "return_type": None}
             order.append(name)
         if "main" not in functions:
@@ -812,6 +831,7 @@ class Parser:
         # optional plain type note, e.g. "a person as text".
         params = []
         mutable_params = set()
+        given_params = set()
         rest = words[1:]
         j = 0
         while j < len(rest):
@@ -819,13 +839,20 @@ class Parser:
             if word in FILLER or word == "and":
                 j += 1; continue
             mutable = False
-            if word == "changeable":
-                mutable = True
+            given = False
+            # 'changeable' (exclusive lend) and 'given' (handed over)
+            # may appear in either order before the parameter name.
+            while word in ("changeable", "given"):
+                if word == "changeable":
+                    mutable = True
+                else:
+                    given = True
                 j += 1
                 if j >= len(rest):
-                    raise HumbleError(line, "After 'changeable' I need a "
+                    raise HumbleError(line, "After 'changeable' / 'given' I need a "
                                             "parameter name, like: a "
-                                            "changeable tokens as list of Token")
+                                            "changeable tokens as list of Token, "
+                                            "or: a given child as Node")
                 word = rest[j]
             if word in RESERVED:
                 raise HumbleError(line, f"{word!r} is a Humble word, so it cannot be a parameter name.")
@@ -840,12 +867,14 @@ class Parser:
             params.append((word, ptype))
             if mutable:
                 mutable_params.add(word)
+            if given:
+                given_params.add(word)
         if len(params) > len(PARAM_REGS):
             raise HumbleError(line, f"That is too many parameters for now (at most {len(PARAM_REGS)}).")
         names = [p[0] for p in params]
         if len(set(names)) != len(names):
             raise HumbleError(line, "Two parameters have the same name. Please rename one.")
-        return name, params, mutable_params
+        return name, params, mutable_params, given_params
 
     def parse_body(self, top=False, leave_done=False):
         """Parse statements until 'done' (consumed) or 'otherwise' (left).
@@ -913,11 +942,19 @@ class Parser:
                 return {"kind": "set_field", "line": line, "name": m.group(2),
                         "field": m.group(1), "expr": expr_of(m.group(3))}
             m = re.match(r"set\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+(.+)$", text)
-            if not m:
-                raise HumbleError(line, "To change a value, write: set count to "
-                                        "count - 1  (or a field: set joel's age to 41)")
-            return {"kind": "set", "line": line, "name": m.group(1),
-                    "expr": expr_of(m.group(2))}
+            if m:
+                return {"kind": "set", "line": line, "name": m.group(1),
+                        "expr": expr_of(m.group(2))}
+            # set the moved of item 2 in env to yes
+            # set item 2 in env's moved to yes  (through its owner)
+            m = re.match(r"set\s+(.+)\s+to\s+(.+)$", text)
+            if m:
+                target = expr_of(m.group(1))
+                if target[0] == "field":
+                    return {"kind": "set_to", "line": line,
+                            "target": target, "expr": expr_of(m.group(2))}
+            raise HumbleError(line, "To change a value, write: set count to "
+                                    "count - 1  (or a field: set joel's age to 41)")
         if text.startswith("say "):
             return {"kind": "say", "line": line, "expr": expr_of(text[4:])}
         if text == "say":
@@ -965,10 +1002,19 @@ class Parser:
                                     "'repeat 5 times:' and 'repeat with i from 1 to 10:'.")
         if text.startswith("add "):
             m = re.match(r"add\s+(.+)\s+to\s+([A-Za-z_][A-Za-z0-9_]*)$", text)
-            if not m:
-                raise HumbleError(line, 'To grow a list, write: add "Angel" to names')
-            return {"kind": "add", "line": line, "name": m.group(2),
-                    "expr": expr_of(m.group(1))}
+            if m:
+                return {"kind": "add", "line": line, "name": m.group(2),
+                        "expr": expr_of(m.group(1))}
+            # add line to state's out  /  add x to item 2 in rows
+            m = re.match(r"add\s+(.+)\s+to\s+(.+)$", text)
+            if m:
+                target = expr_of(m.group(2))
+                if target[0] in ("field", "item", "first_last"):
+                    return {"kind": "add_to", "line": line,
+                            "target": target,
+                            "expr": expr_of(m.group(1))}
+            raise HumbleError(line, 'To grow a list, write: add "Angel" to names'
+                                    '  (or through its owner: add line to state\'s out)')
         m = re.match(r"for each\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+(.+):$", text)
         if m:
             body, _ = self.parse_body()
@@ -1159,6 +1205,7 @@ class Compiler:
         self.contract_messages = []  # list of str
         self.label_counter = 0
         self.out = []
+        self.copy_types = []
 
     # ---- helpers ---------------------------------------------------------
     def new_label(self, hint):
@@ -1215,6 +1262,10 @@ class Compiler:
             elif k == "add":
                 want = elem_type(env.get(s["name"]) or "")
                 self.lenient_type(s["expr"], env, func, expect=want)
+            elif k == "add_to":
+                tt = self.lenient_type(s["target"], env, func)
+                want = elem_type(tt or "")
+                self.lenient_type(s["expr"], env, func, expect=want)
             elif k == "for_each":
                 lt = self.lenient_type(s["expr"], env, func)
                 inner = dict(env)
@@ -1232,6 +1283,9 @@ class Compiler:
                     ret = self.infer_body(case["body"], inner, func) or ret
             elif k == "set":
                 self.lenient_type(s["expr"], env, func, expect=env.get(s["name"]))
+            elif k == "set_to":
+                tt = self.lenient_type(s["target"], env, func)
+                self.lenient_type(s["expr"], env, func, expect=tt)
             elif k == "set_field":
                 base = env.get(s["name"]) or ""
                 want = None
@@ -1297,6 +1351,8 @@ class Compiler:
             if expect and name in [p for p, _ in self.functions[func]["params"]]:
                 self.constrain(func, name, expect)
             return env.get(name) or self.param_types.get((func, name))
+        if kind == "copy":
+            return self.lenient_type(e[2], env, func, expect=expect)
         if kind == "negate":
             self.lenient_type(e[2], env, func, "number"); return "number"
         if kind == "length":
@@ -1487,10 +1543,11 @@ class Compiler:
                     f"{', '.join(sorted(fn['mutable_params']))}")
             env = {p: self.param_types.get((fname, p))
                    for p, _ in fn["params"]}
-            origins = {p: "param" for p, _ in fn["params"]}
+            origins = {p: ("local" if p in fn.get("given_params", ())
+                           else "param") for p, _ in fn["params"]}
             stored = {}
 
-            def expr_type(e, env=env):
+            def expr_type(e, env):
                 return self.lenient_type(e, dict(env), fname)
 
             def walk_expr(e, env, stored_context=False):
@@ -1514,6 +1571,9 @@ class Compiler:
                             f"task should keep it, the caller must give "
                             f"it, not lend it")
                     return
+                if kind == "copy":
+                    walk_expr(e[2], env)
+                    return
                 if kind == "call":
                     callee = self.functions.get(e[2])
                     roots = [root_name(a) for a in e[3]]
@@ -1521,7 +1581,8 @@ class Compiler:
                         for arg, (pname, _), root in zip(
                                 e[3], callee["params"], roots):
                             exclusive = pname in callee.get(
-                                "mutable_params", ()) or arg[0] == "give"
+                                "mutable_params", ()) or pname in callee.get(
+                                "given_params", ()) or arg[0] == "give"
                             if root and exclusive and roots.count(root) > 1:
                                 add("call_alias_exclusive", line,
                                     f"{root!r} is lent to {e[2]!r}, which "
@@ -1548,17 +1609,17 @@ class Compiler:
                     mark_stored(e[2], line)
                     return
                 if kind == "field" and stored_context \
-                        and self._heap_type(expr_type(e)):
+                        and self._heap_type(expr_type(e, env)):
                     root = root_name(e)
                     if origins.get(root) in ("param", "alias"):
                         add("stored_lent", line,
-                            f"the {kind_word(expr_type(e))} in "
+                            f"the {kind_word(expr_type(e, env))} in "
                             f"{root}'s {e[2]} is only lent to this "
                             f"task, so it cannot be kept in a list or "
                             f"record. Store a copy, or have the caller "
                             f"give it")
                 if kind in ("item", "first_last") and stored_context \
-                        and self._heap_type(expr_type(e)):
+                        and self._heap_type(expr_type(e, env)):
                     root = root_name(e)
                     if origins.get(root) in ("param", "alias"):
                         add("stored_lent", line,
@@ -1593,7 +1654,7 @@ class Compiler:
                     kind, line = s["kind"], s["line"]
                     if kind == "let":
                         e = s["expr"]
-                        t = s.get("note") or expr_type(e)
+                        t = s.get("note") or expr_type(e, env)
                         if e[0] in ("name", "lend") \
                                 and self._heap_type(t):
                             add("bare_alias", line,
@@ -1644,6 +1705,10 @@ class Compiler:
                                 f"{kind_word(env.get(s['name']))}")
                             origins[s["name"]] = "alias"
                         stored.pop(s["name"], None)
+                    elif kind == "set_to":
+                        walk_expr(s["target"], env)
+                        walk_expr(s["expr"], env, stored_context=True)
+                        mark_stored(s["expr"], line)
                     elif kind == "set_field":
                         if origins.get(s["name"]) == "alias":
                             add("shared_mutation", line,
@@ -1663,13 +1728,18 @@ class Compiler:
                                 f"Add through its owner instead")
                         walk_expr(s["expr"], env, stored_context=True)
                         mark_stored(s["expr"], line)
+                    elif kind == "add_to":
+                        add("add_statement", line, "add ... to a field/item")
+                        walk_expr(s["target"], env)
+                        walk_expr(s["expr"], env, stored_context=True)
+                        mark_stored(s["expr"], line)
                     elif kind == "give_back":
                         if s["expr"] is not None:
                             e = s["expr"]
                             root = root_name(e)
                             if root and origins.get(root) in (
                                     "param", "alias") \
-                                    and self._heap_type(expr_type(e)):
+                                    and self._heap_type(expr_type(e, env)):
                                 add("return_lent", line,
                                     f"this task gives back {root!r}, but "
                                     f"{root!r} is only lent to it. Give "
@@ -1703,12 +1773,12 @@ class Compiler:
                         walk_expr(s["expr"], env)
                         inner = dict(env)
                         inner[s["name"]] = elem_type(
-                            expr_type(s["expr"]) or "")
+                            expr_type(s["expr"], env) or "")
                         origins[s["name"]] = "alias"
                         walk_body(s["body"], inner)
                     elif kind == "when":
                         walk_expr(s["expr"], env)
-                        st = expr_type(s["expr"])
+                        st = expr_type(s["expr"], env)
                         for case in s["cases"]:
                             inner = dict(env)
                             if case["binding"]:
@@ -1769,6 +1839,8 @@ class Compiler:
             return bindings.get(e[2], _UNKNOWN)
         if kind in ("give", "lend"):
             return bindings.get(e[2], _UNKNOWN)
+        if kind == "copy":
+            return self.const_eval(e[2], bindings)
         if kind == "negate":
             v = self.const_eval(e[2], bindings)
             return -v if isinstance(v, int) and not isinstance(v, bool) else _UNKNOWN
@@ -2039,6 +2111,8 @@ class Compiler:
             if kind == "give":
                 sym["moved"] = True
             return sym["type"]
+        if kind == "copy":
+            return self.check_expr(e[2], env, fn, expect=expect)
         if kind == "negate":
             t = self.check_expr(e[2], env, fn)
             if t != "number":
@@ -2139,6 +2213,12 @@ class Compiler:
                                         f"but got {len(e[3])}.")
             for arg, (pname, _) in zip(e[3], callee["params"]):
                 want = self.param_types[(e[2], pname)]
+                if pname in callee.get("given_params", ()) \
+                        and arg[0] in ("name", "lend"):
+                    raise HumbleError(
+                        line, f"{e[2]!r} keeps {pname}, so it must be given, "
+                              f"not lent. Write 'give {arg[2]}', pass a fresh "
+                              f"value, or pass 'a copy of {arg[2]}'.")
                 if pname in callee.get("mutable_params", ()):
                     sym = env.get(arg[2]) if arg[0] == "name" else None
                     if sym is None or not sym["mutable"]:
@@ -2356,6 +2436,7 @@ class Compiler:
         if kind == "text": return "text"
         if kind == "truth": return "truth"
         if kind in ("name", "give", "lend"): return env[e[2]]["type"]
+        if kind == "copy": return self.pure_type(e[2], env)
         if kind in ("negate", "length", "how_many"): return "number"
         if kind in ("is_empty", "starts_with", "contains", "and", "or",
                     "not", "compare", "is_some", "is_worked"): return "truth"
@@ -2418,6 +2499,12 @@ class Compiler:
             note = {"give": "  # given away (moved)", "lend": "  # lent (borrowed)",
                     "name": ""}[kind]
             self.emit(f"    movq {off}(%rbp), %rax{note}")
+        elif kind == "copy":
+            t = self.pure_type(e[2], env)
+            self.gen_expr(e[2], env, fn)
+            if t == "text" or self._heap_type(t):
+                self.emit("    movq %rax, %rdi")
+                self.emit(f"    call {self.copy_helper(t)}  # a copy of it (deep)")
         elif kind == "negate":
             self.gen_expr(e[2], env, fn)
             self.emit(f"    movabsq ${INT_MIN}, %rcx")
@@ -2733,6 +2820,9 @@ class Compiler:
                 if stored:
                     escaped.add(e[2])
                 return
+            if kind == "copy":
+                walk_expr(e[2])
+                return
             if kind == "call":
                 for arg in e[3]:
                     walk_expr(arg, stored=True)
@@ -2759,7 +2849,10 @@ class Compiler:
         def walk_body(stmts):
             for s in stmts:
                 kind = s["kind"]
-                if kind in ("let", "set", "add", "set_field", "give_back"):
+                if kind in ("add_to", "set_to"):
+                    walk_expr(s["target"])
+                    walk_expr(s["expr"], stored=True)
+                elif kind in ("let", "set", "add", "set_field", "give_back"):
                     if s.get("expr") is not None:
                         walk_expr(s["expr"], stored=True)
                 elif kind in ("say", "do_call"):
@@ -2795,6 +2888,8 @@ class Compiler:
             return True
         if kind == "text_of":
             return self.pure_type(e[2], env) == "number"
+        if kind == "copy":
+            return t == "text" or self._heap_type(t)
         return kind in ("list_literal", "arguments", "split",
                         "record_make", "some", "worked", "failed",
                         "nothing_value", "read_file", "write_file")
@@ -2952,6 +3047,44 @@ class Compiler:
             self.gen_expr(s["expr"], env, fn)
             self.emit(f"    movq {self.slot_offset(sym['slot'])}(%rbp), %rcx")
             self.emit(f"    movq %rax, {offset}(%rcx)  # field {s['field']}")
+        elif kind == "set_to":
+            target = s["target"]  # field node
+            owner_t = self.check_expr(target[3], env, fn)
+            if not is_record_type(owner_t):
+                raise HumbleError(line, f"Only a record has fields, but "
+                                        f"that value is {owner_t}.")
+            record = owner_t[len("record "):]
+            kinds = dict(self.records[record])
+            if target[2] not in kinds:
+                raise HumbleError(line, f"{record} has no field called "
+                                        f"{target[2]!r}. Its fields are: "
+                                        f"{', '.join(kinds)}.")
+            root = target[3]
+            while root[0] in ("field", "item", "first_last"):
+                root = root[3]
+            if root[0] in ("name", "lend", "give"):
+                sym = env.get(root[2])
+                if sym is not None:
+                    if sym["moved"]:
+                        raise HumbleError(line, f"{root[2]!r} was already given "
+                                                f"away, so it cannot be used again.")
+                    if not sym["mutable"]:
+                        raise HumbleError(line, f"{root[2]!r} is not changeable, so "
+                                                f"its fields cannot be set through it. "
+                                                f"Declare it changeable if its fields "
+                                                f"need to change.")
+            t = self.check_expr(s["expr"], env, fn, expect=kinds[target[2]])
+            if not types_match(t, kinds[target[2]]):
+                raise HumbleError(line, f"The field {target[2]!r} of {record} "
+                                        f"holds {kinds[target[2]]}, but this "
+                                        f"value is {t}.")
+            offset = [f for f, _ in self.records[record]].index(target[2]) * 8
+            self.comment(f"set the {target[2]} through its owner")
+            self.gen_expr(target[3], env, fn)
+            self.emit("    pushq %rax  # the record, through its owner")
+            self.gen_expr(s["expr"], env, fn)
+            self.emit("    popq %rcx")
+            self.emit(f"    movq %rax, {offset}(%rcx)  # field {target[2]}")
         elif kind == "say":
             t = self.check_expr(s["expr"], env, fn)
             if t == "nothing":
@@ -3172,6 +3305,46 @@ class Compiler:
             # Lists are shared when named/lent, so forget known lengths.
             for other in env.values():
                 other["known_len"] = None
+        elif kind == "add_to":
+            tt = self.check_expr(s["target"], env, fn)
+            if not is_list_type(tt):
+                raise HumbleError(line, f"'add ... to' grows a list, but "
+                                        f"that is {tt}.")
+            # The container must be changeable: root name mutable.
+            root = s["target"]
+            while root[0] in ("field", "item", "first_last"):
+                root = root[3]
+            if root[0] in ("name", "lend", "give"):
+                sym = env.get(root[2])
+                if sym is not None:
+                    if sym["moved"]:
+                        raise HumbleError(line, f"{root[2]!r} was already given "
+                                                f"away, so it cannot be used again.")
+                    if not sym["mutable"]:
+                        if sym["is_param"]:
+                            raise HumbleError(line, f"{root[2]!r} is a parameter, so "
+                                                    f"nothing can be added through it. "
+                                                    f"If this task should grow it, "
+                                                    f"declare it changeable in the task "
+                                                    f"header, like: to grow a changeable "
+                                                    f"{root[2]} as {header_kind(sym['type'])}:")
+                        raise HumbleError(line, f"{root[2]!r} is not changeable, so "
+                                                f"nothing can be added through it. "
+                                                f"Declare it changeable if it needs "
+                                                f"to grow.")
+            t = self.check_expr(s["expr"], env, fn, expect=elem_type(tt))
+            if not types_match(t, elem_type(tt)):
+                raise HumbleError(line, f"That is a {tt}, so {t} cannot "
+                                        f"be added to it.")
+            self.comment("add ... through its owner")
+            self.gen_expr(s["target"], env, fn)
+            self.emit("    pushq %rax  # the list, through its owner")
+            self.gen_expr(s["expr"], env, fn)
+            self.emit("    movq %rax, %rsi")
+            self.emit("    popq %rdi")
+            self.emit("    call humble_list_add")
+            for other in env.values():
+                other["known_len"] = None
         elif kind == "for_each":
             if s["name"] in env:
                 raise HumbleError(line, f"{s['name']!r} already has a value here.")
@@ -3313,7 +3486,8 @@ class Compiler:
         env = {}
         for pname, _ in fn["params"]:
             env[pname] = {"type": self.param_types[(fn["name"], pname)],
-                          "mutable": pname in fn.get("mutable_params", ()),
+                          "mutable": pname in fn.get("mutable_params", ())
+                          or pname in fn.get("given_params", ()),
                           "moved": False,
                           "slot": fn["param_slots"][pname], "is_param": True}
         env["result"] = {"type": fn["return_type"], "mutable": False,
@@ -3375,6 +3549,106 @@ class Compiler:
                 return True
         return False
 
+    def copy_helper(self, t):
+        if t not in self.copy_types:
+            self.copy_types.append(t)
+        safe = re.sub(r"[^A-Za-z0-9]+", "_", t).strip("_")
+        return f"humble_copy_{safe}"
+
+    def emit_copy_helpers(self):
+        # Deep-copy helpers, one per kind actually copied. Text copies
+        # its letters; a list copies each item; a record copies each
+        # field; a maybe/outcome box copies its payload if present.
+        # Small values (number/truth/choice) are copied by the machine
+        # and never reach here.
+        i = 0
+        while i < len(self.copy_types):
+            t = self.copy_types[i]; i += 1
+            label = self.copy_helper(t)
+            self.emit(f"    # {label}(value) -> a fresh deep copy of a {t}")
+            self.emit(f"{label}:")
+            if t == "text":
+                self.emit("    jmp humble_text_copy")
+                continue
+            self.emit("    pushq %rbp")
+            self.emit("    movq %rsp, %rbp")
+            self.emit("    pushq %rbx")
+            self.emit("    pushq %r12")
+            self.emit("    pushq %r13")
+            self.emit("    movq %rdi, %rbx  # the original")
+            if is_list_type(t):
+                elem = elem_type(t)
+                self.emit("    call humble_list_new")
+                self.emit("    movq %rax, %r12  # the copy")
+                self.emit("    movq $1, %r13  # item number, from 1")
+                top = self.new_label("copy_top"); done = self.new_label("copy_done")
+                self.emit(f"{top}:")
+                self.emit("    cmpq (%rbx), %r13")
+                self.emit(f"    ja {done}")
+                self.emit("    movq %rbx, %rdi")
+                self.emit("    movq %r13, %rsi")
+                self.emit("    call humble_list_get")
+                if elem == "text" or self._heap_type(elem):
+                    self.emit("    movq %rax, %rdi")
+                    self.emit(f"    call {self.copy_helper(elem)}")
+                self.emit("    movq %rax, %rsi")
+                self.emit("    movq %r12, %rdi")
+                self.emit("    call humble_list_add")
+                self.emit("    incq %r13")
+                self.emit(f"    jmp {top}")
+                self.emit(f"{done}:")
+                self.emit("    movq %r12, %rax")
+            elif is_record_type(t):
+                record = t[len("record "):]
+                fields = self.records[record]
+                self.emit(f"    movq ${len(fields)}, %rdi")
+                self.emit(f"    call humble_record_new  # a new {record}")
+                self.emit("    movq %rax, %r12")
+                for idx, (field, ftype) in enumerate(fields):
+                    self.emit(f"    movq {idx*8}(%rbx), %rax  # field {field}")
+                    if ftype == "text" or self._heap_type(ftype):
+                        self.emit("    movq %rax, %rdi")
+                        self.emit(f"    call {self.copy_helper(ftype)}")
+                    self.emit(f"    movq %rax, {idx*8}(%r12)")
+                self.emit("    movq %r12, %rax")
+            elif is_maybe_type(t) or is_outcome_type(t):
+                inner = inner_type(t)
+                self.emit("    movq 8(%rbx), %rax  # the value inside")
+                if inner == "text" or self._heap_type(inner):
+                    # Only copy payload when tag says present; failed
+                    # outcome payload is text either way.
+                    if is_maybe_type(t):
+                        skip = self.new_label("copy_skip")
+                        self.emit("    cmpq $0, (%rbx)")
+                        self.emit(f"    je {skip}  # nothing inside")
+                        self.emit("    movq %rax, %rdi")
+                        self.emit(f"    call {self.copy_helper(inner)}")
+                        self.emit(f"{skip}:")
+                    else:
+                        # worked: inner kind; failed: text reason.
+                        worked = self.new_label("copy_worked")
+                        done = self.new_label("copy_box_done")
+                        self.emit("    cmpq $0, (%rbx)")
+                        self.emit(f"    jne {worked}")
+                        self.emit("    movq %rax, %rdi")
+                        self.emit(f"    call {self.copy_helper('text')}")
+                        self.emit(f"    jmp {done}")
+                        self.emit(f"{worked}:")
+                        self.emit("    movq %rax, %rdi")
+                        self.emit(f"    call {self.copy_helper(inner)}")
+                        self.emit(f"{done}:")
+                self.emit("    movq %rax, %rsi")
+                self.emit("    movq (%rbx), %rdi  # the tag")
+                self.emit("    call humble_box")
+            else:
+                self.emit("    movq %rbx, %rax")
+            self.emit("    popq %r13")
+            self.emit("    popq %r12")
+            self.emit("    popq %rbx")
+            self.emit("    leave")
+            self.emit("    ret")
+            self.emit()
+
     def compile(self):
         self.infer()
         self.emit("# Assembly made by the Humble compiler (v" + VERSION + ").")
@@ -3387,6 +3661,7 @@ class Compiler:
                 self.compile_function(self.functions[name])
             except HumbleError as err:
                 raise err.in_file(self.functions[name].get("file"))
+        self.emit_copy_helpers()
         self.emit(HELPERS)
         # Data: text literals and messages.
         self.emit("    .section .rodata")
@@ -3452,6 +3727,29 @@ humble_fail:
     call fprintf
     movl $1, %edi
     call exit
+
+    # humble_text_copy(text) -> a fresh copy of the same letters.
+humble_text_copy:
+    pushq %rbp
+    movq %rsp, %rbp
+    andq $-16, %rsp
+    subq $32, %rsp
+    movq %rdi, (%rsp)          # the original
+    movq (%rdi), %rdi          # its length
+    addq $9, %rdi              # length word + letters + zero byte
+    call malloc
+    testq %rax, %rax
+    je .Lno_memory
+    movq %rax, 8(%rsp)         # the copy
+    movq (%rsp), %rcx
+    movq (%rcx), %rdx
+    addq $9, %rdx
+    movq %rax, %rdi
+    movq %rcx, %rsi
+    call memcpy
+    movq 8(%rsp), %rax
+    leave
+    ret
 
 humble_fail_divide_by_zero:
     leaq .Lmsg_divide_by_zero(%rip), %rdi

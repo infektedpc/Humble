@@ -463,8 +463,9 @@ message. Changing working programs is how the pieces become yours.
 Know the honest limits of v0.3, stated plainly rather than hidden:
 no asking the user for input yet, no maps or generics, no floating
 point, text counts bytes (letters only for plain ASCII), joined
-text, lists and records are not freed yet and are shared when named
-or lent, contracts are proved only in simple cases with run-time
+only single-owner text, lists and records are freed yet and they
+are shared when named or lent (with warnings v0.4 will turn into
+errors), contracts are proved only in simple cases with run-time
 checks for the rest, and the one target is x86-64 Linux. None of
 that stops you writing real programs today.
 

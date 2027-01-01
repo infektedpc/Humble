@@ -11,7 +11,11 @@ in Tok). These tools translate between them:
 
 Tok grammar was verified against the Tok specification in
 `Erinsahootie/tok-lang` at commit `aff0a70f` (v0.8.0, promises
-phase 4). Unsupported constructs fail with a plain error naming the
+phase 4). `given` parameters transpile (Tok has no borrow checker,
+so the word drops and the call-site `give` is kept as a comment);
+`a copy of` has no Tok mapping yet and fails with a plain error
+naming it, until the transpiler pass re-proves the corpus.
+Unsupported constructs fail with a plain error naming the
 construct — never silent wrong output.
 
 ## Proof

@@ -8,6 +8,9 @@ say how to fix it. Errors inside a used module name that file too:
 
 **Names and values**
 
+- `'keep' keeps items, so it must be given, not lent. Write 'give
+  names', pass a fresh value, or pass 'a copy of names'.` A `given`
+  parameter is kept by the task, so a plain or lent name will not do.
 - `'name' was already given away, so it cannot be used again. Lend
   it instead of giving it if you still need it afterwards.`
 - `'count' is not changeable, so it cannot be set. Declare it with

@@ -55,7 +55,11 @@ from how the value is used. At most 6 parameters in v0.3. A parameter may be dec
 may then change it — add to the list, set a record's field, or set the
 parameter itself — and the caller must pass a changeable value by its
 plain name, checked at compile time. Ordinary parameters cannot be
-changed.
+changed. A parameter may instead be declared `given`
+(`to add_child a changeable parent as Node and a given child as Node:`):
+the task keeps it, so the caller must `give` it, pass a fresh value,
+or pass `a copy of` it; a plain or lent name is a plain error. `given`
+(and `copy`) are contextual phrases, not reserved words.
 
 ### Values
 
@@ -132,7 +136,9 @@ done
   `lend`/`give` ownership applies as usual. Lists are shared when
   named or lent: adding through one name is seen through the others.
   A list with a single provable owner is freed at scope end
-  (shallowly; see honest gaps).
+  (shallowly; see honest gaps). `a copy of names` is always a deep
+  copy. Adding through an owner works: `add "x" to bag's items` and
+  `add "y" to item 1 in rows`, when the root value is changeable.
 - `names contains "Erin"`, `names is empty`, `the last of names` work
   as they read. A whole list cannot be `say`d; say its pieces.
 
@@ -242,14 +248,17 @@ set joel's age to 41
   error naming the field. Field values stop at `and`, so wrap a value
   that needs `and`/`or` in parentheses.
 - Reading a field reads like English: `joel's name` or `the name of
-  joel`. Asking for a field the record does not have is a plain error
+  joel`, and nested reads work in one step: `joel's home's city`.
+  Asking for a field the record does not have is a plain error
   listing its fields.
 - `set joel's age to 41` (or `set the age of joel to 41`) changes a
   field, only when the record value is `changeable` (or a changeable
   parameter). Records can be parameters, given back, and held in
   lists; `lend`/`give` ownership applies as usual. Like lists,
   records are shared when named or lent. A record with a single
-  provable owner is freed at scope end (shallowly).
+  provable owner is freed at scope end (shallowly). Setting through
+  an owner works: `set the city of the home of item 1 in people to
+  "Moved"`, when the root value is changeable.
 - A whole record cannot be `say`d or compared with `is`; say and
   compare its fields.
 
@@ -284,14 +293,18 @@ Passing a value normally lends it. Two explicit forms:
 - `give name` — move: ownership hands over; using `name` afterwards is
   a compile-time error in plain English. Setting a fresh value into a
   `changeable` name revives it.
+- `a given child` in a task header — the task keeps that parameter;
+  callers must give it (see task headers above).
+- `a copy of name` — a deep copy: lists, records, maybe/outcome boxes
+  and text inside are copied too, so the copy can change freely.
 
 v0.3 checks moves in straight-line order and conservatively across
 blocks. There are no lifetimes yet (see roadmap), and lists and
 records are still shared when named or lent: a second name sees
 changes through the first, and a lent value can still be stored in
 a list or record. That is a real limit, stated plainly — and now
-warned about plainly too. v0.4 ownership phase 2 (stage 0) prints
-a warning, and still compiles and runs the program, for each
+warned about plainly too. v0.4 ownership phases 2-3 print
+a warning, and still compile and run the program, for each
 pattern v0.4 will refuse: a second name for a list/record/box
 (bare or through a field/item), storing a lent value, using a
 value after storing it, changing through a second name, giving
@@ -304,9 +317,14 @@ Line 3: warning: this will be an error in v0.4: 'same' would be a second name fo
 
 Text never warns (it will be counted invisibly, decision D4), and
 storing a local does not warn: in v0.4 storing hands it over.
-Examples, the corpus and the book are at zero warnings except two
-book snippets that teach the pattern and quote their warning.
-Design and phases: `docs/v04-ownership-design.md`.
+Examples, the corpus, the book and the self-hosted compiler are at
+zero warnings except one book snippet (ch11) that teaches the
+pattern and quotes its warning. Stage 1 emits the same warnings
+(as assembly comments, its only voice) and the same shallow frees
+as stage 0, and the stage-2 fixpoint still passes byte-identical.
+Phase 4, not yet done, turns the warnings into errors and bumps
+the version to v0.4.0. Design and phases:
+`docs/v04-ownership-design.md`.
 
 ### Contracts: needs and promises
 
@@ -396,7 +414,7 @@ Output is deterministic: same source, same assembly, byte for byte.
 | borrow `&x` | `lend name` | basic; no lifetimes yet |
 | borrow checker / lifetimes | — | roadmap |
 | `i64`, `String`, `bool` | number, text, truth | done (joined text leaks) |
-| `Vec<T>` | list of T | done v0.2; shared, not freed yet |
+| `Vec<T>` | list of T | done v0.2; shared when named, single-owner lists freed shallowly |
 | `if/else`, `while`, `for` | `if/otherwise`, `repeat while/with` | done |
 | `struct` | records | done v0.3 |
 | `enum`, `Option`, `Result` | choices, maybe, outcome | done v0.2 |

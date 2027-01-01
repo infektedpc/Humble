@@ -11,7 +11,9 @@ Like Tok, Humble should end up written in Humble. Explicit stages:
   `selfhost/parser.hum` builds its syntax tree and prints it
   indented (parsing lives in the shared `selfhost/syntax.hum`
   module), and `selfhost/compiler.hum` is the assembly writer. It
-  works out kinds the way stage 0 does, checks ownership and
+  works out kinds the way stage 0 does, checks ownership (including
+  `given` parameters), emits the same ownership warnings as assembly
+  comments and the same shallow single-owner frees, and
   unknown names, follows `use` files, checks contracts at run
   time (stage 0 also proves the simple ones early; behaviour when
   one breaks is the same), and prints x86-64 assembly in stage 0's

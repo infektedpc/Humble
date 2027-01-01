@@ -38,7 +38,9 @@ done
 
 - Header filler words (`a an the by with from for to in on`) drop out.
 - At most 6 parameters. A parameter may be `changeable`; the caller
-  must then pass a changeable value by its plain name.
+  must then pass a changeable value by its plain name. A parameter
+  may be `given` (`a given child as Node`); the task keeps it, so
+  the caller must `give` it, pass a fresh value, or pass a copy.
 - `give back value` returns. Recursion works.
 - Calls look like `greet(name)`, `divide(10, 2)`.
 
@@ -74,6 +76,8 @@ for each name in names: ... done
 let names be a list of "Joel", "Erin"
 let empty be an empty list of text
 add "Angel" to names          (changeable lists only)
+add "Angel" to bag's items    (through its owner; root changeable)
+add "Angel" to item 1 in rows (through its owner; root changeable)
 how many in names
 the first of names / the last of names / item 2 in names
 names contains "Erin" / names is empty
@@ -116,8 +120,10 @@ done
 
 let joel be a Person with name "Joel" and age 40
 joel's name
+joel's home's city       (nested reads in one step)
 the age of joel
 set joel's age to 41     (changeable records only)
+set the city of the home of item 1 in people to "Moved"  (through its owner)
 ```
 
 Every field must be named exactly once, with the right kind.
@@ -134,7 +140,11 @@ The outcome must be looked at with `when`; bare use is an error.
 ## Ownership and contracts
 
 - `lend name` borrows; `give name` moves. Use after `give` is a
-  compile-time error. See [ownership](ownership.md).
+  compile-time error. `a copy of name` is a deep copy. Compiling
+  warns, in plain English, about second names, stored lends and
+  shared mutation — the patterns v0.4 will refuse — while still
+  running the program. See [ownership](ownership.md).
+  (`given` and `copy` are contextual phrases, not reserved words.)
 - `needs condition` and `promises condition` about `the result`.
   See [contracts and safety](contracts-and-safety.md).
 

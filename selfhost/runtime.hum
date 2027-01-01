@@ -1088,6 +1088,54 @@ to say_runtime_part_12:
     done
 done
 
+to say_runtime_part_13:
+    changeable lines be an empty list of text
+    add "    .text" to lines
+    add "    # humble_text_copy(text) -> a fresh copy of the same letters." to lines
+    add "humble_text_copy:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $32, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq (%rdi), %rdi" to lines
+    add "    addq $9, %rdi" to lines
+    add "    call malloc" to lines
+    add "    testq %rax, %rax" to lines
+    add "    je .Lno_memory" to lines
+    add "    movq %rax, 8(%rsp)" to lines
+    add "    movq (%rsp), %rcx" to lines
+    add "    movq (%rcx), %rdx" to lines
+    add "    addq $9, %rdx" to lines
+    add "    movq %rax, %rdi" to lines
+    add "    movq %rcx, %rsi" to lines
+    add "    call memcpy" to lines
+    add "    movq 8(%rsp), %rax" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    add "" to lines
+    add "    # humble_free_value(value): free one allocation whose single" to lines
+    add "    # owner is done with it. Shallow: nested values are not freed." to lines
+    add "humble_free_value:" to lines
+    add "    jmp free" to lines
+    add "" to lines
+    add "    # humble_free_list(list): free item storage, then the list." to lines
+    add "humble_free_list:" to lines
+    add "    pushq %rbp" to lines
+    add "    movq %rsp, %rbp" to lines
+    add "    andq $-16, %rsp" to lines
+    add "    subq $16, %rsp" to lines
+    add "    movq %rdi, (%rsp)" to lines
+    add "    movq 16(%rdi), %rdi" to lines
+    add "    call free" to lines
+    add "    movq (%rsp), %rdi" to lines
+    add "    call free" to lines
+    add "    leave" to lines
+    add "    ret" to lines
+    for each line in lines:
+        say line
+    done
+done
 to say_runtime_lines:
     say_runtime_part_1()
     say_runtime_part_2()
@@ -1101,4 +1149,5 @@ to say_runtime_lines:
     say_runtime_part_10()
     say_runtime_part_11()
     say_runtime_part_12()
+    say_runtime_part_13()
 done

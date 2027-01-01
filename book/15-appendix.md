@@ -57,7 +57,7 @@ explanation; the chapters show them working.
 
 ```text
 use "file.hum"            bring in a file's tasks/records/choices (first; it has no main:)
-to greet a person: ... done   declare a task (at most 6 parameters; each may be changeable/kind-noted)
+to greet a person: ... done   declare a task (at most 6 parameters; each may be changeable/given/kind-noted)
 main: ... done            where the program starts (exactly one)
 record Person: ... done   declare a record; field lines name kind
 choice Colour: ... done   declare a choice; lines name cases
@@ -71,6 +71,7 @@ say value                 print text/number/truth/choice case + new line
 give back value           return from a task (promises checked first)
 greet(lend name)          call a task as a statement
 add "Angel" to names      grow a changeable list
+add "Angel" to bag's items  grow a list through its owner (root changeable)
 if condition: ... done    block only when the condition holds
 otherwise if condition:   next test in an if
 otherwise:                block when no earlier test held
@@ -87,7 +88,8 @@ Expressions inside those statements: `+ - * / %`, parentheses
 in words or symbols (`is`, `is not`, `is more than`, `is less than`,
 `is at least`, `is at most`, `== != > < >= <=`), short-circuiting
 `and`/`or`/`not`, calls like `divide(10, 2)`, `lend name` (borrow),
-`give name` (hand ownership over), `the arguments`, and
+`give name` (hand ownership over), `a copy of name` (deep copy),
+`joel's home's city` (nested field read), `the arguments`, and
 `text of value`. Text: `length of word`, `word starts with "x"`,
 `word contains "x"`, `word is empty`, `letter 2 of word`,
 `the first letter of word`, `the last letter of word`,
@@ -181,7 +183,8 @@ ownership, errors and the command line (`./humble compile`,
 program's arguments). `SPEC.md` separates what v0.3.0 does from the
 roadmap, mapping Humble against Rust and Rattle honestly, gaps
 included: no maps or generics, no lifetimes or full borrow checker,
-contracts proved only in simple cases, memory not yet freed, one
+contracts proved only in simple cases, only single-owner memory
+freed yet, one
 target (x86-64 Linux), at most 6 parameters per task.
 
 Second, `examples/`: complete programs — greetings, countdowns,

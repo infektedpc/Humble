@@ -26,7 +26,8 @@ Hello, Joel
 - `let` cannot change; `changeable` can, with `set`.
 - `needs` / `promises` are contracts: proved when possible,
   checked in the assembly when not, never skipped.
-- `lend` keeps a value; `give` hands it over for good.
+- `lend` keeps a value; `give` hands it over for good. A `given`
+  parameter is one the task keeps, and `a copy of` makes a deep copy.
 
 The rest of the core, each with runnable examples in `examples/`:
 
