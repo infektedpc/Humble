@@ -457,7 +457,11 @@ match the list's kind. `is empty` and `contains` let a careful
 program ask before acting. `for each` walks every item in order,
 running zero times for an empty list. Tasks can receive lists,
 with the kind said out loud, and give new lists back, leaving the
-caller's list untouched. Lists are shared when named or lent, and
+caller's list untouched. Passing a list plainly, like
+`total(scores)`, already lends it — writing `lend` out loud is
+always optional and means the same thing, for lists, records, and
+every other kind; chapter 11 covers when saying it helps the
+reader. Lists are shared when named or lent, and
 not freed yet, which stays an honest limit of version 0.3.0.
 
 Next: [Choices, maybe and outcome](09-choices-maybe-and-outcome.md)

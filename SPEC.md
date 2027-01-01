@@ -43,8 +43,12 @@ done
 ```
 
 Task headers read like sentences: filler words (`a`, `an`, `the`, `by`,
-`with`, `from`, `for`) are dropped, so `to divide a top by a bottom:`
-has parameters `top` and `bottom`. A parameter may carry a plain type
+`with`, `from`, `for`, `to`, `in`, `on`) are dropped, so
+`to divide a top by a bottom:` has parameters `top` and `bottom`.
+Because they are dropped, filler words cannot be parameter names:
+`to copy from from to to:` declares no parameters at all, and using
+`from` in the body is a plain error naming it as a filler word.
+Rename instead, like `to copy a source to a target:`. A parameter may carry a plain type
 note — `a word as text` — but usually the compiler works the kind out
 from how the value is used. At most 6 parameters in v0.3. A parameter may be declared
 `changeable` (`to grow a changeable items as list of text:`): the task
@@ -65,7 +69,9 @@ out loud where it helps: `a names as list of text` for a parameter,
 
 - `let name be value` — cannot be changed afterwards.
 - `changeable count be 0` — can be changed with `set count to ...`.
-- Parameters cannot be set; make a changeable copy if needed.
+- Ordinary parameters cannot be set; declare the parameter
+  `changeable` in the task header if the task should change the
+  caller's value, or make a changeable copy for local work.
 - `say value` prints text, a number, or `yes`/`no`, then a new line.
 - `the arguments` is a list of text: the words given to the program
   when it was started, not counting the program's own name.
@@ -86,6 +92,9 @@ done
 repeat while count is more than 0: ... done
 repeat 5 times: ... done
 repeat 5 times as i: ... done        # i counts 0, 1, 2, 3, 4
+# Warning: that counter starts at 0 but list items and letters count
+# from 1, so `item i in names` fails on the first turn. Use
+# `item (i + 1) in names`, or count from 1 with `repeat with i from 1`.
 repeat with i from 1 to 15: ... done # i counts 1..15 inclusive
 ```
 

@@ -470,7 +470,8 @@ that stops you writing real programs today.
 
 The biggest roadmap item is Humble itself. Today's compiler is a
 Python bootstrap compiling straight to readable assembly; like Tok,
-Humble should end up written in Humble — and now it is. Stage 1
+a sister language that is written in itself, Humble should end up
+written in Humble — and now it is. Stage 1
 is complete: the lexer, which reads a `.hum` file and prints its
 tokens, the parser, which builds and prints its syntax tree, and
 the assembly writer, which checks a program and prints its

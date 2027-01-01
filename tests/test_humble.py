@@ -347,6 +347,34 @@ class ListTests(unittest.TestCase):
             'main:\n let names be a list of "Joel"\n add "Erin" to names\ndone\n',
             "not changeable")
 
+    def test_add_to_parameter_hints_task_header(self):
+        self.assert_plain_error(
+            'to grow items as list of text:\n add "Angel" to items\ndone\n'
+            'main:\n changeable names be a list of "Joel"\n grow(names)\ndone\n',
+            "declare it changeable in the task header, like: "
+            "to grow a changeable items as list of text:")
+
+    def test_set_parameter_hints_task_header(self):
+        self.assert_plain_error(
+            'to double a number:\n set number to number * 2\n'
+            ' give back number\ndone\n'
+            'main:\n say double(3)\ndone\n',
+            "'number' is a parameter, so it cannot be set. If this task "
+            "should change it, declare it changeable in the task header, "
+            "like: to change a changeable number as number:")
+
+    def test_set_field_parameter_hints_task_header(self):
+        self.assert_plain_error(
+            'record Account:\n balance is number\ndone\n'
+            'to deposit an amount in an account as Account:\n'
+            " set account's balance to account's balance + amount\ndone\n"
+            'main:\n changeable mine be an Account with balance 10\n'
+            ' deposit(5, mine)\ndone\n',
+            "'account' is a parameter, so its field 'balance' cannot be "
+            "set. If this task should change it, declare it changeable "
+            "in the task header, like: to change a changeable account "
+            "as Account:")
+
     def test_item_out_of_range_compile_time_when_known(self):
         self.assert_plain_error(
             'main:\n let names be a list of "Joel", "Erin"\n say item 3 in names\ndone\n',
@@ -565,6 +593,21 @@ class ChoiceMaybeOutcomeTests(unittest.TestCase):
         self.assert_plain_error(
             'main:\n let name as maybe text be some "Joel"\n say name\ndone\n',
             "might not hold a value")
+
+    def test_say_maybe_and_outcome_articles(self):
+        self.assert_plain_error(
+            'main:\n let name as maybe text be some "Joel"\n say name\ndone\n',
+            "A maybe text might not hold a value")
+        self.assert_plain_error(
+            'main:\n let contents be read the file "nope.txt"\n'
+            ' say contents\ndone\n',
+            "An outcome text might not hold a value")
+
+    def test_filler_word_cannot_be_parameter_name(self):
+        self.assert_plain_error(
+            "to copy from from to to:\n give back from\ndone\n"
+            "main:\n say copy(1, 2)\ndone\n",
+            "'from' is a filler word in task headers")
 
     def test_maybe_as_parameter(self):
         code, out, _ = run_source(

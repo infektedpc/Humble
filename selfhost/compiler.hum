@@ -102,6 +102,23 @@ to after_prefix a word and a prefix:
     give back ""
 done
 
+to header_kind a kind:
+    if kind starts with "record ":
+        give back after_prefix(kind, "record ")
+    done
+    if kind starts with "choice ":
+        give back after_prefix(kind, "choice ")
+    done
+    give back kind
+done
+
+to article_for a word:
+    if letter 1 of word is "A" or letter 1 of word is "E" or letter 1 of word is "I" or letter 1 of word is "O" or letter 1 of word is "U":
+        give back "an"
+    done
+    give back "a"
+done
+
 to before_space a word:
     changeable index be 1
     repeat while index is at most length of word:
@@ -775,7 +792,11 @@ to gen_expr a changeable state as CompilerState and a env as list of Symbol and 
         done
         changeable symbol be lookup(env, name)
         if symbol's name is empty:
-            compiler_fail(state, node's line, "I do not know any value called '" + name + "' here.")
+            if is_filler(name):
+                compiler_fail(state, node's line, "'" + name + "' is a filler word in task headers, so it cannot be a parameter name. Rename it, like: to copy a source to a target:")
+            otherwise:
+                compiler_fail(state, node's line, "I do not know any value called '" + name + "' here.")
+            done
             emit(state, "    movq $0, %rax")
             give back
         done
@@ -1280,7 +1301,7 @@ to gen_stmt a changeable state as CompilerState and a env as list of Symbol and 
             give back
         done
         if symbol's mutable is no:
-            compiler_fail(state, stmt's line, "'" + stmt's value + "' is not changeable, so it cannot be set.")
+            compiler_fail(state, stmt's line, "'" + stmt's value + "' is not changeable, so it cannot be set. Declare it changeable: 'changeable " + stmt's value + " be ...' for a value you make here, or in the task header, like: to change a changeable " + stmt's value + " as " + header_kind(symbol's kind) + ": if it is a parameter.")
         done
         emit(state, "    # set " + stmt's value + " to ...")
         gen_expr(state, env, child(stmt, 1))
@@ -1295,10 +1316,10 @@ to gen_stmt a changeable state as CompilerState and a env as list of Symbol and 
             compiler_fail(state, stmt's line, "I do not know any value called '" + item 1 in parts + "' here.")
             give back
         done
-        if symbol's mutable is no:
-            compiler_fail(state, stmt's line, "'" + item 1 in parts + "' is not changeable, so its field cannot be set.")
-        done
         changeable record_name be after_prefix(symbol's kind, "record ")
+        if symbol's mutable is no:
+            compiler_fail(state, stmt's line, "'" + item 1 in parts + "' is not changeable, so its field '" + item 2 in parts + "' cannot be set. Declare it changeable: 'changeable " + item 1 in parts + " be " + article_for(record_name) + " " + record_name + " with ...' for a record you make here, or in the task header, like: to change a changeable " + item 1 in parts + " as " + record_name + ": if it is a parameter.")
+        done
         changeable offset be field_offset(state, record_name, item 2 in parts)
         emit(state, "    # set " + stmt's value + " to ...")
         gen_expr(state, env, child(stmt, 1))
@@ -1334,8 +1355,12 @@ to gen_stmt a changeable state as CompilerState and a env as list of Symbol and 
         otherwise if value_kind is "number" or value_kind is empty:
             emit(state, "    movq %rax, %rdi")
             emit(state, "    call humble_say_number")
+        otherwise if value_kind starts with "maybe ":
+            compiler_fail(state, stmt's line, "A " + value_kind + " might not hold a value. Look inside first with 'when', then say what you find.")
+        otherwise if value_kind starts with "outcome ":
+            compiler_fail(state, stmt's line, "An " + value_kind + " might not hold a value. Look inside first with 'when', then say what you find.")
         otherwise:
-            compiler_fail(state, stmt's line, "A whole " + value_kind + " cannot be said pos once. Say its pieces instead.")
+            compiler_fail(state, stmt's line, "A whole " + value_kind + " cannot be said at once. Say its pieces instead.")
         done
         give back
     done
@@ -1452,7 +1477,7 @@ to gen_stmt a changeable state as CompilerState and a env as list of Symbol and 
             give back
         done
         if symbol's mutable is no:
-            compiler_fail(state, stmt's line, "'" + stmt's value + "' is not changeable, so nothing can be added to it.")
+            compiler_fail(state, stmt's line, "'" + stmt's value + "' is not changeable, so nothing can be added to it. Declare it changeable: 'changeable " + stmt's value + " be a list of ...' for a list you make here, or in the task header, like: to grow a changeable " + stmt's value + " as " + symbol's kind + ": if it is a parameter.")
         done
         emit(state, "    # add ... to " + stmt's value)
         gen_expr(state, env, child(stmt, 1))

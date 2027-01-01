@@ -125,7 +125,29 @@ One small parsing note, stated plainly: field values stop at the
 word `and`, because `and` separates the fields. If a field value
 itself needs `and` or `or` — a truth computed from two
 conditions, say — wrap that value in parentheses so the compiler
-knows where it ends.
+knows where it ends:
+
+```humble run
+record User:
+    name is text
+    active is truth
+done
+
+main:
+    let age be 20
+    let has_id be yes
+    let joel be a User with name "Joel" and active (age is at least 18 and has_id)
+    say joel's active
+done
+```
+
+```output
+yes
+```
+
+The parentheses around `age is at least 18 and has_id` are what
+let that inner `and` belong to the `active` field instead of
+starting another field.
 
 ## Records in lists
 
@@ -182,7 +204,10 @@ and there is no index arithmetic to get wrong.
 A record can be passed to a task, given back from a task, and
 held in a list — it is a value like any other, and the ownership
 rules from the last chapter apply unchanged: lend a record to
-keep it, give a record to hand it over.
+keep it, give a record to hand it over. As with the lists in
+chapter 8, the plain form `greet(joel)` would lend too — `lend`
+below is written out loud only to make the intention visible,
+never because records require it.
 
 Here one task takes a lent person, with a contract about the
 person's age — contracts and records compose, because a field

@@ -312,7 +312,7 @@ refused at compile time, because the caller only lent that list
 for looking:
 
 ```text
-Line 2: 'items' is a parameter, so nothing can be added to it. Declare it with 'changeable items be a list of ...' to grow it.
+Line 2: 'items' is a parameter, so nothing can be added to it. If this task should grow it, declare it changeable in the task header, like: to grow a changeable items as list of text:
 ```
 
 If the task truly needs to change it, say so in the header with

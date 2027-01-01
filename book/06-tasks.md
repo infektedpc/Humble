@@ -328,12 +328,13 @@ Setting a parameter is refused. Writing `set number to number * 2`
 inside `double` gives:
 
 ```text
-Line 2: 'number' is a parameter, so it cannot be set. Declare it with 'changeable number be ...' if it needs to change.
+Line 2: 'number' is a parameter, so it cannot be set. If this task should change it, declare it changeable in the task header, like: to change a changeable number as number:
 ```
 
-As with the repeat counter, read that advice with care: the fix
-inside a task is a `changeable` copy under a new name, as the
-countdown showed, not changing the parameter itself.
+That header form is for a task that truly should change the
+caller's value, and later chapters cover it. For `double`, which
+should not touch its caller, the fix inside the task is a
+`changeable` copy under a new name, as the countdown showed.
 
 Passing the wrong kind of value is refused. Writing
 `say double("hi")` gives:

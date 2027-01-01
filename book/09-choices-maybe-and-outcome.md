@@ -376,7 +376,7 @@ Naming a case that does not exist, like `purple:` for `Colour`,
 lists the real cases to help you spot the typo:
 
 ```text
-Line 12: 'purple' is not a case of choice Colour. Its cases are: red, green.
+Line 12: 'purple' is not a case of choice Colour. Its cases are: red, green, blue.
 ```
 
 Naming `nothing` without a kind note, like `let name be nothing`,

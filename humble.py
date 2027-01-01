@@ -62,6 +62,11 @@ def inner_type(t):
     return None
 
 
+def header_kind(t):
+    """Kind as written in a task-header note: records/choices by name."""
+    return t.replace("record ", "").replace("choice ", "")
+
+
 def types_match(actual, wanted):
     """True if a value of kind `actual` may be used where `wanted` is needed.
 
@@ -1702,6 +1707,11 @@ class Compiler:
             name = e[2]
             sym = env.get(name)
             if sym is None:
+                if name in FILLER:
+                    raise HumbleError(line, f"{name!r} is a filler word in task "
+                                            f"headers, so it cannot be a parameter "
+                                            f"name. Rename it, like: to copy a source "
+                                            f"to a target:")
                 raise HumbleError(line, f"I do not know any value called {name!r} here. "
                                         f"Did you forget to write: let {name} be ... ?")
             if sym["moved"]:
@@ -2430,9 +2440,16 @@ class Compiler:
             if sym is None:
                 raise HumbleError(line, f"I do not know any value called {s['name']!r} here.")
             if not sym["mutable"]:
-                what = "a parameter" if sym["is_param"] else "not changeable"
-                raise HumbleError(line, f"{s['name']!r} is {what}, so it cannot be set. "
-                                        f"Declare it with 'changeable {s['name']} be ...' "
+                if sym["is_param"]:
+                    raise HumbleError(line, f"{s['name']!r} is a parameter, so it "
+                                            f"cannot be set. If this task should "
+                                            f"change it, declare it changeable in "
+                                            f"the task header, like: to change a "
+                                            f"changeable {s['name']} as "
+                                            f"{header_kind(sym['type'])}:")
+                raise HumbleError(line, f"{s['name']!r} is not changeable, so it "
+                                        f"cannot be set. Declare it with "
+                                        f"'changeable {s['name']} be ...' "
                                         f"if it needs to change.")
             t = self.check_expr(s["expr"], env, fn, expect=sym["type"])
             if not types_match(t, sym["type"]):
@@ -2462,11 +2479,18 @@ class Compiler:
                                         f"{s['field']!r}. Its fields are: "
                                         f"{', '.join(kinds)}.")
             if not sym["mutable"]:
-                what = "a parameter" if sym["is_param"] else "not changeable"
-                raise HumbleError(line, f"{s['name']!r} is {what}, so its field "
-                                        f"{s['field']!r} cannot be set. Declare "
-                                        f"it with 'changeable {s['name']} be "
-                                        f"a {record} with ...' if its fields "
+                if sym["is_param"]:
+                    raise HumbleError(line, f"{s['name']!r} is a parameter, so its "
+                                            f"field {s['field']!r} cannot be set. "
+                                            f"If this task should change it, "
+                                            f"declare it changeable in the task "
+                                            f"header, like: to change a "
+                                            f"changeable {s['name']} as {record}:")
+                raise HumbleError(line, f"{s['name']!r} is not changeable, so its "
+                                        f"field {s['field']!r} cannot be set. "
+                                        f"Declare it with 'changeable {s['name']} "
+                                        f"be {'an' if record[0].lower() in 'aeiou' else 'a'} "
+                                        f"{record} with ...' if its fields "
                                         f"need to change.")
             t = self.check_expr(s["expr"], env, fn, expect=kinds[s["field"]])
             if not types_match(t, kinds[s["field"]]):
@@ -2493,8 +2517,10 @@ class Compiler:
                                         f"Say its fields, like: say the {first} "
                                         f"of it.")
             if is_maybe_type(t) or is_outcome_type(t):
-                raise HumbleError(line, f"A {t} might not hold a value. Look inside "
-                                        f"first with 'when', then say what you find.")
+                article = "An" if t[0] in "aeiou" else "A"
+                raise HumbleError(line, f"{article} {t} might not hold a value. "
+                                        f"Look inside first with 'when', then say "
+                                        f"what you find.")
             self.comment("say ...")
             self.gen_expr(s["expr"], env, fn)
             if t.startswith("choice "):
@@ -2657,10 +2683,16 @@ class Compiler:
                 raise HumbleError(line, f"'add ... to' grows a list, but "
                                         f"{s['name']!r} is {sym['type']}.")
             if not sym["mutable"]:
-                what = "a parameter" if sym["is_param"] else "not changeable"
-                raise HumbleError(line, f"{s['name']!r} is {what}, so nothing can be "
-                                        f"added to it. Declare it with 'changeable "
-                                        f"{s['name']} be a list of ...' to grow it.")
+                if sym["is_param"]:
+                    raise HumbleError(line, f"{s['name']!r} is a parameter, so nothing "
+                                            f"can be added to it. If this task should "
+                                            f"grow it, declare it changeable in the task "
+                                            f"header, like: to grow a changeable "
+                                            f"{s['name']} as {sym['type']}:")
+                raise HumbleError(line, f"{s['name']!r} is not changeable, so nothing "
+                                        f"can be added to it. Declare it with "
+                                        f"'changeable {s['name']} be a list of ...' "
+                                        f"to grow it.")
             if sym["moved"]:
                 raise HumbleError(line, f"{s['name']!r} was already given away, so it "
                                         f"cannot be used again.")

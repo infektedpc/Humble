@@ -213,7 +213,12 @@ handy when the counter is an offset: how far from the start you are,
 where the start itself is 0 away. Neither is better in general.
 Pick the one whose numbers mean what your body needs, and be
 deliberate about it, because an off-by-one counter is one of the
-most common small bugs in all of programming.
+most common small bugs in all of programming. One warning in
+particular: list items and letters count from 1, so inside
+`repeat N times as i` the natural-looking `item i in names` fails
+on the very first turn, when `i` is 0 and there is no item 0.
+Write `item (i + 1) in names` there, or count from 1 instead with
+`repeat with i from 1 to N`.
 
 ## Repeats inside repeats
 

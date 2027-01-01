@@ -76,7 +76,7 @@ otherwise if condition:   next test in an if
 otherwise:                block when no earlier test held
 repeat while condition: ... done   repeat while it holds
 repeat 5 times: ... done  repeat a counted number of times
-repeat 5 times as i: ... done      i counts 0, 1, 2, 3, 4
+repeat 5 times as i: ... done      i counts 0, 1, 2, 3, 4 (items count from 1: item (i + 1), not item i)
 repeat with i from 1 to 10: ... done  both ends included
 for each name in names: ... done   once per list item
 when favourite is: ... done   look inside choice/maybe/outcome; every case handled
@@ -115,8 +115,10 @@ the explanation, not a code to look up.
   used a value after `give` handed ownership over. Fix: `lend` it
   if you still need it, or `set` a fresh value to revive the name.
 - `'count' is not changeable, so it cannot be set.` A `let` value
-  or parameter cannot change. Fix: declare `changeable count be ...`,
-  or make a changeable copy.
+  cannot change. Fix: declare `changeable count be ...`, or make a
+  changeable copy. An ordinary parameter says so too; declare it
+  `changeable` in the task header if the task should change the
+  caller's value.
 - `'letter' is a Humble word, so it cannot be a name.` Fix: pick
   another name (list above).
 - Unknown name/task: the error names what it could not find. Fix:

@@ -80,6 +80,13 @@ does not exist yet, writing creates it. And only text can be
 written, so if you want to save a number, turn it into text first
 with `text of`, as in `write text of count to the file "count.txt"`.
 
+Running this chapter's examples leaves real files behind —
+`humble-book.txt` here, and `shopping.txt`, `note.txt`, and
+`diary.txt` further on — in whatever folder you ran them from.
+That is the point of files: they stay on disk after the program
+ends. Open them to see exactly what your program wrote, and
+delete them whenever you like; nothing else needs them.
+
 ## When the file is not there
 
 Reading a file that does not exist is not a disaster. It is an
@@ -284,7 +291,7 @@ Line 2: Reading and writing files can fail, so the outcome must be looked at. Na
 it cannot be said directly. Look inside with `when` first:
 
 ```text
-Line 3: A outcome text might not hold a value. Look inside first with 'when', then say what you find.
+Line 3: An outcome text might not hold a value. Look inside first with 'when', then say what you find.
 ```
 
 **Handling only the good news.** A `when` that forgets the `failed`
