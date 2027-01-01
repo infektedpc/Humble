@@ -26,12 +26,19 @@ compile time. Ordinary parameters cannot be changed.
 This is the basic form. There are no lifetimes yet. Lists and
 records are shared when named or lent, so changing through one
 name is seen through the others. Freeing has begun (v0.4 phases
-0-1): a fresh value with a single provable owner -- joined text,
+0-2): a fresh value with a single provable owner -- joined text,
 a list, a record or a box that never escapes its task -- is freed
 at scope end, on `give back`, and when its changeable name is set
 to a fresh value. Freeing is shallow for now and shared or
 escaping values still leak. `humble compile program.hum
 --ownership-report` measures would-be v0.4 ownership findings
-without refusing anything. A real borrow checker is on the
-[roadmap](roadmap.md); the wording will stay `lend` and `give`.
-See [v04-ownership-design.md](v04-ownership-design.md).
+without refusing anything, and compiling, building or running a
+program now prints a plain warning for each pattern v0.4 will
+refuse -- a second name for a list or record, storing a lent
+value, using a value after storing it, changing through a second
+name, giving back a lent value, passing one value changeably and
+also as another argument. The program still runs exactly as
+before; the warnings are the checker arriving in stages. A real
+borrow checker is on the [roadmap](roadmap.md); the wording will
+stay `lend` and `give`. See
+[v04-ownership-design.md](v04-ownership-design.md).

@@ -6,12 +6,14 @@ done
 
 main:
     let people be a list of a Person with name "Joel" and age 40, a Person with name "Erin" and age 39, a Person with name "Angel" and age 41
-    changeable oldest be the first of people
+    changeable oldest_name be ""
+    changeable oldest_age be 0
     for each person in people:
-        if person's age is more than oldest's age:
-            set oldest to person
+        if person's age is more than oldest_age:
+            set oldest_name to person's name
+            set oldest_age to person's age
         done
     done
-    say oldest's name
-    say oldest's age
+    say oldest_name
+    say oldest_age
 done

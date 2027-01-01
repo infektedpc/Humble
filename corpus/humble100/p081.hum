@@ -1,4 +1,5 @@
-# Finding a record in a list, maybe.
+# Finding a record in a list, maybe. The found person is given
+# back as a fresh copy: the list still owns the original.
 record Person:
     name is text
     age is a number
@@ -7,7 +8,7 @@ done
 to find_person a wanted in a people as list of Person:
     for each person in people:
         if person's name is wanted:
-            give back some person
+            give back some a Person with name person's name and age person's age
         done
     done
     give back nothing

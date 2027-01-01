@@ -157,7 +157,7 @@ start of this chapter becomes one list, where each item is a
 whole person. And because each item carries all its fields,
 questions about the whole list become easy to ask. Here we list
 everyone, then find the oldest by walking the list and
-remembering the best so far:
+remembering the best name and age so far:
 
 ```humble run
 record Person:
@@ -171,15 +171,17 @@ main:
         say person's name
         say person's age
     done
-    changeable oldest be the first of people
+    changeable oldest_name be ""
+    changeable oldest_age be 0
     for each person in people:
-        if person's age is more than oldest's age:
-            set oldest to person
+        if person's age is more than oldest_age:
+            set oldest_name to person's name
+            set oldest_age to person's age
         done
     done
     say "oldest:"
-    say oldest's name
-    say oldest's age
+    say oldest_name
+    say oldest_age
 done
 ```
 
@@ -196,8 +198,11 @@ Angel
 ```
 
 Try writing that with parallel lists and feel the difference.
-Here, `oldest` is a person, `person's age` is that person's age,
-and there is no index arithmetic to get wrong.
+Here, `person's age` is that person's age, and there is no index
+arithmetic to get wrong. Notice we remember the oldest *name and
+age*, not a second name for the oldest person: the list owns its
+people, and chapter 11's warnings are already pointing at second
+names for one record.
 
 ## Records and tasks
 
@@ -280,7 +285,17 @@ Lake Havasu City
 Note the two steps at the end: first `let home be joel's home`,
 then `home's city`. In v0.3 you read one field at a time, naming
 the inner record before reading inside it. It is one extra line,
-and it reads clearly — which, in Humble, is the point. Also note
+and it reads clearly — which, in Humble, is the point. The
+compiler does warn about it, honestly: `home` is a second name
+for the record inside `joel`, and chapter 11 explained that a
+record will have one owner in v0.4:
+
+```text
+Line 12: warning: this will be an error in v0.4: 'home' would be a second name for the record in joel's home, and a record has one owner. Read it through 'joel', or write 'a copy of joel's home' for a second record.
+```
+
+The program still runs as shown; reading through the owner in
+one step arrives with the rest of v0.4. Also note
 `an Address`, not `a Address`: both `a` and `an` work, so write
 whichever sounds right.
 
@@ -289,18 +304,18 @@ whichever sounds right.
 Records, like lists, are **shared when named or lent** in v0.3.
 `let same be joel` does not copy the person; it gives the same
 person a second name. Change a field through one name and the
-other name sees the change. Often that is what you want — the
-`oldest` example above relies on remembering a person from the
-list, not a snapshot of them. But it is worth knowing, so a
-change never seems to happen "by magic."
+other name sees the change. That is worth knowing, so a change
+never seems to happen "by magic" — and the compiler now warns
+about second names, as you saw with `home` above, because in
+v0.4 a record will have one owner.
 
 Two more plain limits. A whole record cannot be `say`d, and two
 records cannot be compared with `is` — say and compare their
-fields, which is what you meant anyway. And records, like lists
-and joined text, are allocated and not freed yet; that tidying
-arrives with the fuller ownership system. Neither limit stops
-you building real programs today; both are stated so you are
-never surprised.
+fields, which is what you meant anyway. And freeing has only
+begun: a fresh record with one provable owner is freed at scope
+end, while shared records still leak until v0.4 gives every
+record one owner. None of these limits stops you building real
+programs today; all are stated so you are never surprised.
 
 ## Common mistakes
 

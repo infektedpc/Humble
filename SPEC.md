@@ -286,9 +286,27 @@ Passing a value normally lends it. Two explicit forms:
   `changeable` name revives it.
 
 v0.3 checks moves in straight-line order and conservatively across
-blocks. There are no lifetimes yet (see roadmap): a lent value cannot
-be stored anywhere that outlives the call, because there is nowhere to
-store it. That is a real limit, stated plainly.
+blocks. There are no lifetimes yet (see roadmap), and lists and
+records are still shared when named or lent: a second name sees
+changes through the first, and a lent value can still be stored in
+a list or record. That is a real limit, stated plainly — and now
+warned about plainly too. v0.4 ownership phase 2 (stage 0) prints
+a warning, and still compiles and runs the program, for each
+pattern v0.4 will refuse: a second name for a list/record/box
+(bare or through a field/item), storing a lent value, using a
+value after storing it, changing through a second name, giving
+back a lent value, and passing one value changeably and also as
+another argument. Warnings look like:
+
+```text
+Line 3: warning: this will be an error in v0.4: 'same' would be a second name for the list 'names', and a list has one owner. Lend it for a look, give it to hand it over, or write 'a copy of names' for a second list.
+```
+
+Text never warns (it will be counted invisibly, decision D4), and
+storing a local does not warn: in v0.4 storing hands it over.
+Examples, the corpus and the book are at zero warnings except two
+book snippets that teach the pattern and quote their warning.
+Design and phases: `docs/v04-ownership-design.md`.
 
 ### Contracts: needs and promises
 

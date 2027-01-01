@@ -241,8 +241,18 @@ Erin
 ```
 
 Sometimes that sharing is exactly what you want. Sometimes it
-surprises. Until the fuller ownership system arrives, the defence
-is awareness: naming a list or record does not copy it.
+surprises. Naming a list or record does not copy it — and the
+compiler now says so out loud. Compiling that program prints a
+warning (the program still runs, exactly as shown):
+
+```text
+Line 3: warning: this will be an error in v0.4: 'same' would be a second name for the list 'names', and a list has one owner. Lend it for a look, give it to hand it over, or write 'a copy of names' for a second list.
+```
+
+That warning is the fuller ownership system arriving in stages:
+first it measures, then it warns, and only later — in v0.4 —
+does a second name for one list become an error. Until then the
+defence is awareness, plus reading the warnings.
 
 Related honest limits, stated once and plainly:
 
@@ -258,10 +268,11 @@ Related honest limits, stated once and plainly:
   branch might not have run. Conservative means it may refuse a
   program that would have been fine; it will not accept one that
   uses a given-away value.
-- Nothing is freed yet. Joined text, lists and records are
-  allocated and kept for the life of the program. Ownership today
-  is about *correctness* — who may use what — not yet about
-  tidying memory.
+- Freeing has begun, quietly. A fresh value with one provable
+  owner — joined text, a list, a record that never escapes its
+  task — is freed when its scope ends. Shared or escaping values
+  still leak for now; they are exactly what the warnings above
+  are about, and they get freed once every value has one owner.
 
 The wording will stay `lend` and `give` as the checker grows.
 What you learn here is the permanent vocabulary; the compiler

@@ -1,19 +1,32 @@
 # Humble v0.4 ownership and borrow checker — design scope
 
-> **Status: PHASES 0-1 IMPLEMENTED (stage 0 only); phases 2-4
+> **Status: PHASES 0-2 IMPLEMENTED (stage 0 only); phases 3-4
 > remain design.** Joel approved the recommendations (D1-D8) on
 > 2026-12-31 ("do what you suggested"). Phase 0
-> (`--ownership-report`) and phase 1 (shallow freeing of fresh
+> (`--ownership-report`), phase 1 (shallow freeing of fresh
 > values with a single provable owner: scope end, `give back`,
 > `set` to a fresh value, said-once joined text; no new errors,
-> no meaning change) are done and tested, including an
+> no meaning change) and phase 2 (plain warnings, printed on
+> compile/build/run, for the patterns phase 4 will refuse:
+> second names bare or through a field/item, stored lends, use
+> after storing, shared mutation, return of lent, one value
+> passed changeably and also as another argument; programs still
+> compile and run unchanged) are done and tested, including an
 > AddressSanitizer no-leak loop test and ASAN sweeps of the
-> examples, corpus and self-hosted compiler. Stage 1 does not
-> emit frees yet; parity is phase 3, and the stage-2 fixpoint
-> still passes. Everything from phase 2 onward below is still
-> proposal, not behaviour: lists and records are still shared
-> when named or lent, and shared/escaping/nested values still
-> leak.
+> examples, corpus and self-hosted compiler. Examples, corpus
+> and book/docs/wiki snippets are at zero warnings, except two
+> book snippets that teach the pattern and quote their warning
+> (ch11 shared names, ch12 nested `home`); the rewrites were
+> honest ones (remember name/age scalars instead of a second
+> name for a person; give back a fresh copy of a found record).
+> Selfhost via `compiler.hum` still warns 59 times (bare_alias
+> 2, field_alias 21, stored_lent 10, shared_mutation 14,
+> return_lent 10, use_after_store 2) -- that list is phase 3's
+> rewrite. Stage 1 does not emit frees or warnings yet; parity
+> is phase 3, and the stage-2 fixpoint still passes. Everything
+> from phase 3 onward below is still proposal, not behaviour:
+> lists and records are still shared when named or lent, and
+> shared/escaping/nested values still leak.
 >
 > Phase 0 checker-truth counts (heap kinds only; text excluded
 > per D4). Examples (35 runnable): bare_alias 1, field_alias 1,
@@ -663,7 +676,9 @@ Phased, warnings before errors, selfhost last-but-before-ship:
    owner (fresh literals, joined text, task-local lists never
    aliased). No program changes meaning; leaks shrink. This
    de-risks emission and the free helpers.
-3. **Phase 2 — warnings.** v0.4 checker runs in warn mode:
+3. **Phase 2 — warnings. DONE** (59 selfhost warnings remain
+   as phase 3's list; examples/corpus/book cleaned, two taught
+   book warnings quoted). v0.4 checker runs in warn mode:
    shared-mutation and stored-lend sites print plain warnings
    ("this will be an error in v0.4: …"), programs still run.
    Book and corpus are cleaned to zero warnings; examples too.

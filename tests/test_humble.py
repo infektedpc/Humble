@@ -121,6 +121,194 @@ class OwnershipReportTests(unittest.TestCase):
             self.assertIn("bare_alias: 1", result.stdout)
 
 
+class PhaseTwoWarningTests(unittest.TestCase):
+    """v0.4 phase 2: plain warnings, programs still compile and run."""
+
+    def warnings(self, source):
+        # Every warning case must still compile: warn, never refuse.
+        self.assertIn(".text", humble.compile_source(source))
+        return humble.ownership_warnings_source(source)
+
+    def test_warn_bare_alias(self):
+        w = self.warnings(
+            "main:\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    let same be names\n"
+            "    say how many in same\n"
+            "done\n")
+        self.assertEqual(len(w), 1)
+        self.assertIn("Line 3: warning: this will be an error in v0.4: "
+                      "'same' would be a second name for the list "
+                      "'names'", w[0])
+        self.assertIn("'a copy of names'", w[0])
+
+    def test_warn_field_alias(self):
+        w = self.warnings(
+            "record Address:\n"
+            "    city is text\n"
+            "done\n"
+            "record Person:\n"
+            "    home is Address\n"
+            "done\n"
+            "main:\n"
+            "    let joel be a Person with home an Address with "
+            "city \"Lake Havasu City\"\n"
+            "    let home be joel's home\n"
+            "    say home's city\n"
+            "done\n")
+        self.assertEqual(len(w), 1)
+        self.assertIn("'home' would be a second name for the record "
+                      "in joel's home", w[0])
+
+    def test_warn_stored_lent(self):
+        w = self.warnings(
+            "record Node:\n"
+            "    children is a list of Node\n"
+            "done\n"
+            "to add_child a changeable parent as Node and a child "
+            "as Node:\n"
+            "    changeable kids be parent's children\n"
+            "    add child to kids\n"
+            "done\n"
+            "main:\n"
+            "    say \"hi\"\n"
+            "done\n")
+        self.assertTrue(any("'child' is only lent to this task, so "
+                            "it cannot be kept" in x for x in w), w)
+
+    def test_warn_use_after_store(self):
+        w = self.warnings(
+            "main:\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    changeable boxes be an empty list of list of text\n"
+            "    add names to boxes\n"
+            "    say how many in names\n"
+            "done\n")
+        self.assertEqual(len(w), 1)
+        self.assertIn("'names' is used after being stored on line 4",
+                      w[0])
+
+    def test_warn_shared_mutation(self):
+        w = self.warnings(
+            "main:\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    changeable same be names\n"
+            "    add \"Erin\" to same\n"
+            "    say how many in names\n"
+            "done\n")
+        self.assertTrue(any("adding to 'same' also changes the "
+                            "original" in x for x in w), w)
+
+    def test_warn_return_lent(self):
+        w = self.warnings(
+            "to identity a items as list of text:\n"
+            "    give back items\n"
+            "done\n"
+            "main:\n"
+            "    let names be a list of \"Joel\"\n"
+            "    say how many in identity(lend names)\n"
+            "done\n")
+        self.assertEqual(len(w), 1)
+        self.assertIn("gives back 'items', but 'items' is only lent",
+                      w[0])
+
+    def test_warn_call_alias_exclusive(self):
+        w = self.warnings(
+            "to pair a changeable items as list of text and a others "
+            "as list of text:\n"
+            "    add \"Erin\" to items\n"
+            "    say how many in others\n"
+            "done\n"
+            "main:\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    pair(names, lend names)\n"
+            "done\n")
+        self.assertEqual(len(w), 1)
+        self.assertIn("'names' is lent to 'pair', which may change "
+                      "it", w[0])
+
+    def test_no_warning_for_text_or_stored_local(self):
+        # Text is counted invisibly (D4); storing a local is the
+        # future move, legal in v0.4, so neither warns.
+        self.assertEqual(humble.ownership_warnings_source(
+            "main:\n"
+            "    let name be \"Joel\" + \"!\"\n"
+            "    let same be name\n"
+            "    changeable names be a list of \"Joel\"\n"
+            "    changeable boxes be an empty list of list of text\n"
+            "    add names to boxes\n"
+            "    say same\n"
+            "done\n"), [])
+
+    def test_warning_cli_stderr_and_still_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "p.hum")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("main:\n"
+                        "    changeable names be a list of \"Joel\"\n"
+                        "    let same be names\n"
+                        "    say how many in same\n"
+                        "done\n")
+            exe = os.path.join(EXAMPLES, "..", "humble")
+            built = subprocess.run(
+                [sys.executable, exe, "compile", path, "-o",
+                 os.path.join(tmp, "p.s")],
+                capture_output=True, text=True, timeout=10)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            self.assertIn("warning: this will be an error in v0.4",
+                          built.stderr)
+            ran = subprocess.run([sys.executable, exe, "run", path],
+                                 capture_output=True, text=True,
+                                 timeout=10)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertEqual(ran.stdout, "1\n")
+            self.assertIn("warning:", ran.stderr)
+
+    def test_examples_and_corpus_zero_warnings(self):
+        import glob
+        root = os.path.join(EXAMPLES, "..")
+        offenders = []
+        with open(os.path.join(EXAMPLES, "manifest.json"),
+                  encoding="utf-8") as f:
+            paths = [os.path.join(EXAMPLES, e["file"])
+                     for e in json.load(f) if not e.get("module_only")]
+        paths += sorted(glob.glob(
+            os.path.join(root, "corpus/humble100/*.hum")))
+        for path in paths:
+            if True:
+                with open(path, encoding="utf-8") as f:
+                    source = f.read()
+                base = os.path.dirname(os.path.abspath(path))
+                for warning in humble.ownership_warnings_source(
+                        source, base_dir=base, source_path=path):
+                    offenders.append(
+                        f"{os.path.relpath(path, root)}: {warning}")
+        self.assertEqual(offenders, [])
+
+    def test_book_docs_wiki_zero_warnings_except_taught(self):
+        # Two snippets teach the pattern on purpose and quote the
+        # warning in the prose: ch11 shared names, ch12 nested home.
+        sys.path.insert(0, os.path.dirname(__file__))
+        from test_examples import book_programs
+        taught = {"let same be names", "let home be joel's home"}
+        seen_taught = set()
+        offenders = []
+        for page, _i, source, _expected in book_programs():
+            warnings = humble.ownership_warnings_source(source)
+            marker = next((m for m in taught if m in source), None)
+            if marker and page.startswith("book/"):
+                seen_taught.add(marker)
+                self.assertEqual(len(warnings), 1, (page, warnings))
+                with open(os.path.join(EXAMPLES, "..", page),
+                          encoding="utf-8") as f:
+                    self.assertIn(warnings[0], f.read(),
+                                  f"{page} must quote its warning")
+            elif warnings:
+                offenders.append((page, warnings))
+        self.assertEqual(seen_taught, taught)
+        self.assertEqual(offenders, [])
+
+
 class PhaseOneFreeingTests(unittest.TestCase):
     """v0.4 phase 1: free provably single-owner values, no new errors."""
 

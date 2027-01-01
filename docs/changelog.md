@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- v0.4 ownership phases 0-2 (stage 0): `--ownership-report`
+  measurement; shallow freeing of fresh values with a single
+  provable owner; plain warnings for the patterns v0.4 will
+  refuse, with examples, corpus and book at zero warnings except
+  two taught, quoted book warnings. No new errors, no meaning
+  change. Design: `v04-ownership-design.md`.
+
 ## 0.3.0
 
 - Records with named, kind-checked fields; `joel's name` reading.

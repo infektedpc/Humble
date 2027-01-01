@@ -1437,7 +1437,13 @@ class Compiler:
             return None
         return None
 
-    # ---- v0.4 ownership report (phase 0: measure, never fail) -------------
+    # ---- v0.4 ownership report (phase 0) and warnings (phase 2) ----------
+    # Phase 2 warns, in plain English, about the patterns phase 4 will
+    # refuse. Programs still compile and run exactly as before.
+    WARNING_CATEGORIES = frozenset({
+        "bare_alias", "field_alias", "stored_lent", "use_after_store",
+        "shared_mutation", "return_lent", "call_alias_exclusive"})
+
     @staticmethod
     def _heap_type(t):
         return bool(t) and (is_list_type(t) or is_record_type(t)
@@ -1456,6 +1462,13 @@ class Compiler:
 
         def add(cat, line, msg):
             findings.append((cat, line, msg))
+
+        def kind_word(t):
+            if is_list_type(t or ""):
+                return "list"
+            if is_record_type(t or ""):
+                return "record"
+            return "value"
 
         def root_name(e):
             if e[0] in ("name", "lend", "give"):
@@ -1489,13 +1502,17 @@ class Compiler:
                     if name in stored and kind != "give":
                         add("use_after_store", line,
                             f"{name!r} is used after being stored on "
-                            f"line {stored[name]}")
+                            f"line {stored[name]}. Storing will hand it "
+                            f"over, so use it before storing it, or store "
+                            f"a copy")
                     if stored_context and kind != "give" \
                             and self._heap_type(env.get(name)) \
                             and origins.get(name) in ("param", "alias"):
                         add("stored_lent", line,
-                            f"lent {name!r} ({env.get(name)}) is stored; "
-                            f"v0.4 storing must move (given parameter)")
+                            f"{name!r} is only lent to this task, so it "
+                            f"cannot be kept in a list or record. If this "
+                            f"task should keep it, the caller must give "
+                            f"it, not lend it")
                     return
                 if kind == "call":
                     callee = self.functions.get(e[2])
@@ -1507,9 +1524,11 @@ class Compiler:
                                 "mutable_params", ()) or arg[0] == "give"
                             if root and exclusive and roots.count(root) > 1:
                                 add("call_alias_exclusive", line,
-                                    f"{root!r} is passed to {e[2]!r} "
-                                    f"changeably/given and also used as "
-                                    f"another argument")
+                                    f"{root!r} is lent to {e[2]!r}, which "
+                                    f"may change it, so it cannot also be "
+                                    f"used as another argument here. Use it "
+                                    f"after the call, or lend it to a task "
+                                    f"that only looks")
                                 break
                     for arg in e[3]:
                         walk_expr(arg, env)
@@ -1533,13 +1552,20 @@ class Compiler:
                     root = root_name(e)
                     if origins.get(root) in ("param", "alias"):
                         add("stored_lent", line,
-                            f"field {e[2]!r} of lent {root!r} is stored")
+                            f"the {kind_word(expr_type(e))} in "
+                            f"{root}'s {e[2]} is only lent to this "
+                            f"task, so it cannot be kept in a list or "
+                            f"record. Store a copy, or have the caller "
+                            f"give it")
                 if kind in ("item", "first_last") and stored_context \
                         and self._heap_type(expr_type(e)):
                     root = root_name(e)
                     if origins.get(root) in ("param", "alias"):
                         add("stored_lent", line,
-                            f"item of lent {root!r} is stored")
+                            f"an item of {root!r} is only lent to this "
+                            f"task, so it cannot be kept in a list or "
+                            f"record. Store a copy, or have the caller "
+                            f"give it")
                 for part in e[2:]:
                     if isinstance(part, tuple):
                         walk_expr(part, env)
@@ -1571,19 +1597,32 @@ class Compiler:
                         if e[0] in ("name", "lend") \
                                 and self._heap_type(t):
                             add("bare_alias", line,
-                                f"{s['name']!r} is a second name for "
-                                f"{e[2]!r} ({t})")
+                                f"{s['name']!r} would be a second name "
+                                f"for the {kind_word(t)} {e[2]!r}, and a "
+                                f"{kind_word(t)} has one owner. Lend it "
+                                f"for a look, give it to hand it over, or "
+                                f"write 'a copy of {e[2]}' for a second "
+                                f"{kind_word(t)}")
                             origins[s["name"]] = "alias"
                         elif e[0] == "field" and self._heap_type(t):
                             add("field_alias", line,
-                                f"{s['name']!r} is a second name for "
-                                f"field {e[2]!r} of {root_name(e)!r} ({t})")
+                                f"{s['name']!r} would be a second name "
+                                f"for the {kind_word(t)} in "
+                                f"{root_name(e)}'s {e[2]}, and a "
+                                f"{kind_word(t)} has one owner. Read it "
+                                f"through {root_name(e)!r}, or write "
+                                f"'a copy of {root_name(e)}'s {e[2]}' "
+                                f"for a second {kind_word(t)}")
                             origins[s["name"]] = "alias"
                         elif e[0] in ("item", "first_last") \
                                 and self._heap_type(t):
                             add("field_alias", line,
-                                f"{s['name']!r} is a second name for an "
-                                f"item of {root_name(e)!r} ({t})")
+                                f"{s['name']!r} would be a second name "
+                                f"for a {kind_word(t)} in "
+                                f"{root_name(e)!r}, and a {kind_word(t)} "
+                                f"has one owner. Remember what you need "
+                                f"from it, or write 'a copy of' it for a "
+                                f"second {kind_word(t)}")
                             origins[s["name"]] = "alias"
                         else:
                             origins[s["name"]] = "local"
@@ -1594,14 +1633,24 @@ class Compiler:
                         if s["expr"][0] in ("name", "lend") \
                                 and self._heap_type(env.get(s["name"])):
                             add("bare_alias", line,
-                                f"{s['name']!r} becomes a second name for "
-                                f"{s['expr'][2]!r}")
+                                f"{s['name']!r} would become a second "
+                                f"name for the "
+                                f"{kind_word(env.get(s['name']))} "
+                                f"{s['expr'][2]!r}, and a "
+                                f"{kind_word(env.get(s['name']))} has "
+                                f"one owner. Remember what you need from "
+                                f"it, or write 'a copy of "
+                                f"{s['expr'][2]}' for a second "
+                                f"{kind_word(env.get(s['name']))}")
                             origins[s["name"]] = "alias"
                         stored.pop(s["name"], None)
                     elif kind == "set_field":
                         if origins.get(s["name"]) == "alias":
                             add("shared_mutation", line,
-                                f"field of alias {s['name']!r} is set")
+                                f"changing {s['name']!r} also changes "
+                                f"the original it is a second name for. "
+                                f"Change the original through its owner "
+                                f"instead")
                         walk_expr(s["expr"], env, stored_context=True)
                         mark_stored(s["expr"], line)
                     elif kind == "add":
@@ -1609,7 +1658,9 @@ class Compiler:
                             f"add ... to {s['name']}")
                         if origins.get(s["name"]) == "alias":
                             add("shared_mutation", line,
-                                f"add through alias {s['name']!r}")
+                                f"adding to {s['name']!r} also changes "
+                                f"the original it is a second name for. "
+                                f"Add through its owner instead")
                         walk_expr(s["expr"], env, stored_context=True)
                         mark_stored(s["expr"], line)
                     elif kind == "give_back":
@@ -1620,7 +1671,10 @@ class Compiler:
                                     "param", "alias") \
                                     and self._heap_type(expr_type(e)):
                                 add("return_lent", line,
-                                    f"lent {root!r} is given back")
+                                    f"this task gives back {root!r}, but "
+                                    f"{root!r} is only lent to it. Give "
+                                    f"back a copy, or have the caller "
+                                    f"give it to you")
                             walk_expr(e, env)
                     elif kind in ("say", "do_call"):
                         walk_expr(s["expr"], env)
@@ -1669,6 +1723,23 @@ class Compiler:
                 walk_expr(contract["expr"], env)
             walk_body(fn["body"], env)
         return findings
+
+    def ownership_warnings(self):
+        """Phase 2: plain warnings for would-be v0.4 errors.
+
+        Compile still succeeds; nothing changes meaning yet.
+        """
+        warnings = []
+        seen = set()
+        for cat, line, msg in self.ownership_findings():
+            if cat not in self.WARNING_CATEGORIES:
+                continue
+            text = (f"Line {line}: warning: this will be an error "
+                    f"in v0.4: {msg}.")
+            if text not in seen:
+                seen.add(text)
+                warnings.append(text)
+        return warnings
 
     def ownership_report(self):
         findings = self.ownership_findings()
@@ -4390,6 +4461,10 @@ def ownership_report_source(source, base_dir=None, source_path=None):
     return Compiler(source, base_dir, source_path).ownership_report()
 
 
+def ownership_warnings_source(source, base_dir=None, source_path=None):
+    return Compiler(source, base_dir, source_path).ownership_warnings()
+
+
 # --------------------------------------------------------------------------
 # Command line: humble compile|build|run file.hum [-o out]
 # --------------------------------------------------------------------------
@@ -4426,6 +4501,8 @@ def main(argv):
             sys.stdout.write(
                 ownership_report_source(source, base_dir, path))
             return 0
+        for warning in ownership_warnings_source(source, base_dir, path):
+            print(warning, file=sys.stderr)
         if command == "compile":
             asm = compile_source(source, base_dir, path)
             if out:
